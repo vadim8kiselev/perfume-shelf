@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfume Shelf</title>
+<style>
+body { font: 1rem system-ui; max-width: 44rem; margin: 3rem auto; padding: 0 1rem; color: #261d2c; background: #f9f5fa; }
+article { padding: .5rem 1rem; margin: 1rem 0; border: 1px solid #d5c8d9; border-radius: .6rem; background: white; }
+input, button { font: inherit; padding: .4rem; }
+</style>
+<h1>Perfume Shelf</h1>
+<p>A small catalog made with fictional fragrances.</p>
+<form>
+  <label for="note">Find by note</label>
+  <input id="note" name="note" maxlength="80" placeholder="e.g. bergamot">
+  <button>Search</button><button type="reset">Clear</button>
+</form>
+<p id="status" role="status"></p>
+<section id="results" aria-label="Fragrances"></section>
+<script src="catalog.js" defer></script>
+</html>

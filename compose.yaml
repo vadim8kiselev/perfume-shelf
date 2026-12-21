@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: perfume
+      POSTGRES_USER: perfume
+      POSTGRES_PASSWORD: local-demo-only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - catalog-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U perfume -d perfume"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  catalog-db:
