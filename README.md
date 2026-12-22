@@ -18,7 +18,8 @@ Switch and Rain Garden; clear the filter to see all three fragrances.
 
 ## Demo collection
 
-Save and remove catalog items with the same browser session:
+Click **Save** on a catalog item and **Remove** in **My collection**.
+The same actions are available over the API:
 
     curl -c shelf.cookies -b shelf.cookies -X PUT http://localhost:8080/api/collection/citrus-switch
     curl -b shelf.cookies http://localhost:8080/api/collection
