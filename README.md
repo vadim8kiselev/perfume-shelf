@@ -16,6 +16,19 @@ Switch and Rain Garden; clear the filter to see all three fragrances.
     curl 'http://localhost:8080/api/perfumes?note=bergamot'
     mvn test
 
+## Demo collection
+
+Save and remove catalog items with the same browser session:
+
+    curl -c shelf.cookies -b shelf.cookies -X PUT http://localhost:8080/api/collection/citrus-switch
+    curl -b shelf.cookies http://localhost:8080/api/collection
+    curl -b shelf.cookies -X DELETE http://localhost:8080/api/collection/citrus-switch
+
+Collection entries are isolated per anonymous session. This is a local demo,
+not an account: a new session starts empty, including after an app restart.
+Do not use the demo with real customer data. OAuth-based identity and cleanup
+of abandoned demo rows are not implemented.
+
 ## PostgreSQL smoke test
 
 With the local Compose database running, use Java 21, Maven, and Python 3:
@@ -25,7 +38,8 @@ With the local Compose database running, use Java 21, Maven, and Python 3:
 
 Point this only at the disposable demo database. The script starts the packaged
 app twice against that database. It checks the three fixture rows, bergamot
-matches with their full notes, and an empty result for an unknown note.
+matches with their full notes, and an empty result for an unknown note. It also
+checks duplicate saves, removals, unknown items, and isolation across sessions.
 
 The database and its example password are for local use only. No external
 catalog, customer data, prices, authentication, or live orders are included.

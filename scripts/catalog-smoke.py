@@ -1,5 +1,6 @@
 """Exercise the packaged catalog twice against the same disposable database."""
 
+from http.cookiejar import CookieJar
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
 
 EXPECTED = {
@@ -21,6 +23,40 @@ EXPECTED = {
 def fetch(port, query):
     with urlopen(f"http://127.0.0.1:{port}/api/perfumes{query}", timeout=5) as response:
         return [(row["id"], row["notes"]) for row in json.load(response)]
+
+
+def check_collection(port):
+    first = build_opener(HTTPCookieProcessor(CookieJar()))
+    second = build_opener(HTTPCookieProcessor(CookieJar()))
+
+    def call(browser, method="GET", perfume_id=""):
+        path = "/api/collection" + ("/" + perfume_id if perfume_id else "")
+        request = Request(f"http://127.0.0.1:{port}{path}", method=method)
+        try:
+            with browser.open(request, timeout=5) as response:
+                if method == "GET":
+                    if response.headers.get("Cache-Control") != "no-store":
+                        raise AssertionError("Collection should not be cached")
+                    return (response.status, [row["id"] for row in json.load(response)])
+                return (response.status, None)
+        except HTTPError as error:
+            return (error.code, None)
+
+    def expect(actual, expected):
+        if actual != expected:
+            raise AssertionError(f"Collection: expected {expected}, got {actual}")
+
+    expect(call(first), (200, []))
+    expect(call(first, "PUT", "citrus-switch"), (204, None))
+    expect(call(first, "PUT", "citrus-switch"), (204, None))
+    expect(call(first, "PUT", "unknown"), (404, None))
+    expect(call(second), (200, []))
+    expect(call(second, "PUT", "quiet-library"), (204, None))
+    expect(call(second, "DELETE", "citrus-switch"), (204, None))
+    expect(call(second), (200, ["quiet-library"]))
+    expect(call(first), (200, ["citrus-switch"]))
+    expect(call(first, "DELETE", "citrus-switch"), (204, None))
+    expect(call(first), (200, []))
 
 
 def check(jar, launch):
@@ -54,7 +90,8 @@ def check(jar, launch):
                 actual = fetch(port, query)
                 if actual != expected:
                     raise AssertionError(f"{query or 'unfiltered'}: expected {expected}, got {actual}")
-            print(f"{launch}: catalog, bergamot, and unknown note passed", flush=True)
+            check_collection(port)
+            print(f"{launch}: catalog filters and collection isolation passed", flush=True)
         except Exception:
             print(log.read_text(), file=sys.stderr)
             raise
