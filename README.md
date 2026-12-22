@@ -16,6 +16,17 @@ Switch and Rain Garden; clear the filter to see all three fragrances.
     curl 'http://localhost:8080/api/perfumes?note=bergamot'
     mvn test
 
+## PostgreSQL smoke test
+
+With the local Compose database running, use Java 21, Maven, and Python 3:
+
+    mvn -B verify
+    DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume python3 scripts/catalog-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar
+
+Point this only at the disposable demo database. The script starts the packaged
+app twice against that database. It checks the three fixture rows, bergamot
+matches with their full notes, and an empty result for an unknown note.
+
 The database and its example password are for local use only. No external
 catalog, customer data, prices, authentication, or live orders are included.
 
