@@ -30,6 +30,14 @@ not an account: a new session starts empty, including after an app restart.
 Do not use the demo with real customer data. OAuth-based identity and cleanup
 of abandoned demo rows are not implemented.
 
+## Recommendations
+
+After saving a fragrance, fetch `/api/recommendations` with the same cookie.
+The score is the Jaccard similarity between the candidate's notes and all
+distinct notes in your collection (shared notes divided by their union).
+Matching and unfamiliar notes explain the score; already-owned items are
+excluded. An empty collection returns no recommendations.
+
 ## PostgreSQL smoke test
 
 With the local Compose database running, use Java 21, Maven, and Python 3:

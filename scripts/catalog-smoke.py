@@ -46,6 +46,13 @@ def check_collection(port):
         if actual != expected:
             raise AssertionError(f"Collection: expected {expected}, got {actual}")
 
+    def recommend(browser):
+        with browser.open(f"http://127.0.0.1:{port}/api/recommendations", timeout=5) as response:
+            if response.headers.get("Cache-Control") != "no-store":
+                raise AssertionError("Recommendations must not be cached")
+            return json.load(response)
+
+    expect(recommend(first), [])
     expect(call(first), (200, []))
     expect(call(first, "PUT", "citrus-switch"), (204, None))
     expect(call(first, "PUT", "citrus-switch"), (204, None))
@@ -55,8 +62,17 @@ def check_collection(port):
     expect(call(second, "DELETE", "citrus-switch"), (204, None))
     expect(call(second), (200, ["quiet-library"]))
     expect(call(first), (200, ["citrus-switch"]))
+    matches = recommend(first)
+    expect([row["id"] for row in matches], ["quiet-library", "rain-garden"])
+    expect(matches[0]["sharedNotes"], ["cedar"])
+    expect(matches[0]["newNotes"], ["vanilla"])
+    expect(matches[1]["sharedNotes"], ["bergamot"])
+    if abs(matches[0]["score"] - 1 / 3) > 1e-9:
+        raise AssertionError("Incorrect Jaccard score")
+    expect([row["id"] for row in recommend(second)], ["citrus-switch", "rain-garden"])
     expect(call(first, "DELETE", "citrus-switch"), (204, None))
     expect(call(first), (200, []))
+    expect(recommend(first), [])
 
 
 def check(jar, launch):
