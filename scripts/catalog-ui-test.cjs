@@ -1,0 +1,95 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+class Element {
+  dataset = {};
+  children = [];
+  listeners = {};
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren() { this.children = []; }
+  addEventListener(event, handler) { this.listeners[event] = handler; }
+  setAttribute() {}
+}
+const nodes = new Map([
+  'form', '#results', '#status', '#note', '#collection', '#collection-status',
+  '#recommendations', '#recommendation-status', '#quote-status', '#place-order'
+].map(id => [id, new Element()]));
+const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
+  description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
+const rain = { id: 'rain-garden', name: 'Rain Garden', brand: 'Fictional Studio',
+  description: 'Fresh citrus', notes: ['bergamot', 'green tea'] };
+const quote = { id: 'q-1', seller: 'Demo', amountCents: 4800, currency: 'USD' };
+const order = { id: 'o-1', quoteId: quote.id, amountCents: 4800, currency: 'USD' };
+const pending = [];
+let saved = false;
+let orderRequests = 0;
+const orderKeys = [];
+const response = (body, ok = true) => ({ ok, json: async () => body });
+const tick = () => new Promise(setImmediate);
+const document = {
+  querySelector: id => nodes.get(id),
+  createElement: () => new Element(),
+  querySelectorAll() {
+    const visit = n => [n, ...n.children.flatMap(visit)];
+    return [...nodes.values()].flatMap(visit).filter(n =>
+      Object.hasOwn(n.dataset, 'collectionAction') || Object.hasOwn(n.dataset, 'quoteAction'));
+  }
+};
+const fetch = async (url, init = {}) => {
+  pending.push([url, init.method]);
+  if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
+  if (url === '/api/collection') return response(saved ? [citrus] : []);
+  if (url === '/api/recommendations') return response(saved
+    ? [{ ...rain, score: 1 / 3, sharedNotes: ['bergamot'], newNotes: ['green tea'] }] : []);
+  if (url === '/api/collection/citrus-switch') {
+    saved = init.method === 'PUT';
+    return response(null);
+  }
+  if (url === '/api/quotes') {
+    assert.deepEqual(JSON.parse(init.body), { perfumeId: rain.id });
+    return response(quote);
+  }
+  if (url === '/api/demo-orders') {
+    orderKeys.push(init.headers['Idempotency-Key']);
+    assert.deepEqual(JSON.parse(init.body), { quoteId: quote.id });
+    if (++orderRequests === 1) throw Error('Lost response');
+    return response(order);
+  }
+  throw Error('Unexpected request: ' + url);
+};
+
+(async () => {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/main/resources/static/catalog.js'), 'utf8'),
+    { document, fetch, URLSearchParams, AbortController });
+  await tick();
+  const cards = nodes.get('#results').children;
+  const save = cards[0].children[3];
+  const getQuote = cards[1].children[4];
+  const place = nodes.get('#place-order');
+  const status = nodes.get('#quote-status');
+  assert.equal(save.disabled, false);
+  assert.equal(place.disabled, true);
+  save.listeners.click();
+  save.listeners.click();
+  await tick();
+  assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
+  assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);
+  getQuote.listeners.click();
+  await tick();
+  assert.match(status.textContent, /\$48\.00/);
+  assert.equal(place.disabled, false);
+  place.listeners.click();
+  await tick();
+  assert.match(status.textContent, /Retry/);
+  place.listeners.click();
+  await tick();
+  assert.match(status.textContent, /Simulated order o-1/);
+  assert.deepEqual(orderKeys, ['quote-q-1', 'quote-q-1']);
+  assert.equal(place.disabled, true);
+  nodes.get('#collection').children[0].children[1].listeners.click();
+  await tick();
+  assert.equal(nodes.get('#recommendations').children.length, 0);
+  console.log('Collection, recommendation, quote and lost-response retry UI logic passed');
+})().catch(error => { console.error(error); process.exitCode = 1; });

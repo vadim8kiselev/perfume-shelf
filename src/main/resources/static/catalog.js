@@ -6,6 +6,102 @@ const collection = document.querySelector('#collection');
 const collectionStatus = document.querySelector('#collection-status');
 let currentSearch;
 let changingCollection = true;
+let checkoutBusy = false;
+let activeQuote = null;
+const recommendations = document.querySelector('#recommendations');
+const recommendationStatus = document.querySelector('#recommendation-status');
+const quoteStatus = document.querySelector('#quote-status');
+const placeOrder = document.querySelector('#place-order');
+
+function synchronizeButtons() {
+  for (const button of document.querySelectorAll('[data-collection-action], [data-quote-action]')) {
+    button.disabled = changingCollection || checkoutBusy;
+  }
+  placeOrder.disabled = changingCollection || checkoutBusy || !activeQuote;
+}
+
+function money(amountCents, currency) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amountCents / 100);
+}
+
+function quoteButton(item) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Get demo quote';
+  button.setAttribute('aria-label', 'Get demo quote for ' + item.name);
+  button.dataset.quoteAction = '';
+  button.disabled = changingCollection || checkoutBusy;
+  button.addEventListener('click', () => getQuote(item));
+  return button;
+}
+
+async function getQuote(item) {
+  if (changingCollection || checkoutBusy) return;
+  checkoutBusy = true;
+  activeQuote = null;
+  synchronizeButtons();
+  quoteStatus.textContent = 'Loading quote…';
+  try {
+    const response = await fetch('/api/quotes', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ perfumeId: item.id })
+    });
+    if (!response.ok) throw Error('Quote request failed');
+    activeQuote = await response.json();
+    quoteStatus.textContent = item.name + ' · ' + activeQuote.seller + ' · ' +
+      money(activeQuote.amountCents, activeQuote.currency);
+  } catch (error) {
+    quoteStatus.textContent = 'Could not get a demo quote. Please try again.';
+  } finally {
+    checkoutBusy = false;
+    synchronizeButtons();
+  }
+}
+
+async function submitOrder() {
+  if (changingCollection || checkoutBusy || !activeQuote) return;
+  checkoutBusy = true;
+  synchronizeButtons();
+  quoteStatus.textContent = 'Placing demo order…';
+  try {
+    const response = await fetch('/api/demo-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'quote-' + activeQuote.id },
+      body: JSON.stringify({ quoteId: activeQuote.id })
+    });
+    if (!response.ok) throw Error('Order request failed');
+    const order = await response.json();
+    quoteStatus.textContent = 'Simulated order ' + order.id + ' · ' +
+      money(order.amountCents, order.currency);
+    activeQuote = null;
+  } catch (error) {
+    quoteStatus.textContent = 'Could not confirm the demo order. Retry to recover the same order.';
+  } finally {
+    checkoutBusy = false;
+    synchronizeButtons();
+  }
+}
+
+async function refreshRecommendations() {
+  try {
+    const response = await fetch('/api/recommendations');
+    if (!response.ok) throw Error('Recommendations request failed');
+    const items = await response.json();
+    recommendations.replaceChildren();
+    for (const item of items) {
+      const row = document.createElement('li');
+      row.textContent = item.name + ' · ' + Math.round(item.score * 100) + '% overlap. ' +
+        'Shared: ' + (item.sharedNotes.join(', ') || 'none') +
+        '; new: ' + (item.newNotes.join(', ') || 'none') + '. ';
+      row.append(quoteButton(item));
+      recommendations.append(row);
+    }
+    recommendationStatus.textContent = items.length ? '' : 'Save a fragrance to find related notes.';
+  } catch (error) {
+    recommendations.replaceChildren();
+    recommendationStatus.textContent = 'Could not load recommendations.';
+  }
+}
 
 function collectionButton(label, method, item) {
   const button = document.createElement('button');
@@ -13,16 +109,14 @@ function collectionButton(label, method, item) {
   button.textContent = label;
   button.setAttribute('aria-label', label + ' ' + item.name);
   button.dataset.collectionAction = '';
-  button.disabled = changingCollection;
+  button.disabled = changingCollection || checkoutBusy;
   button.addEventListener('click', () => changeCollection(method, item.id));
   return button;
 }
 
 function setCollectionBusy(busy) {
   changingCollection = busy;
-  for (const button of document.querySelectorAll('[data-collection-action]')) {
-    button.disabled = busy;
-  }
+  synchronizeButtons();
 }
 
 async function refreshCollection() {
@@ -41,13 +135,14 @@ async function refreshCollection() {
 }
 
 async function changeCollection(method, id) {
-  if (changingCollection) return;
+  if (changingCollection || checkoutBusy) return;
   setCollectionBusy(true);
   collectionStatus.textContent = 'Updating collection…';
   try {
     const response = await fetch('/api/collection/' + encodeURIComponent(id), { method });
     if (!response.ok) throw Error('Collection update failed');
     await refreshCollection();
+    await refreshRecommendations();
   } catch (error) {
     collectionStatus.textContent = 'Could not update your collection. Please try again.';
   } finally {
@@ -75,7 +170,7 @@ async function browse(query) {
       heading.textContent = item.name + ' · ' + item.brand;
       description.textContent = item.description;
       notes.textContent = 'Notes: ' + item.notes.join(', ');
-      card.append(heading, description, notes, collectionButton('Save', 'PUT', item));
+      card.append(heading, description, notes, collectionButton('Save', 'PUT', item), quoteButton(item));
       results.append(card);
     }
     status.textContent = items.length ? items.length + (items.length === 1 ? ' fragrance' : ' fragrances') : 'No matching fragrances.';
@@ -85,7 +180,9 @@ async function browse(query) {
 }
 form.addEventListener('submit', event => { event.preventDefault(); browse(note.value); });
 form.addEventListener('reset', () => browse(''));
+placeOrder.addEventListener('click', submitOrder);
 browse('');
 refreshCollection()
+  .then(refreshRecommendations)
   .catch(() => { collectionStatus.textContent = 'Could not load your collection.'; })
   .finally(() => setCollectionBusy(false));

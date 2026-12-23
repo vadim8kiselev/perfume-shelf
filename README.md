@@ -40,6 +40,7 @@ excluded. An empty collection returns no recommendations.
 
 ## Synthetic quotes and orders
 
+Use **Get demo quote** on a fragrance, then **Place demo order** to confirm.
 A quote snapshots the fictional offer: acquisition cost plus 20%, capped at
 the fictional market price. Amounts are in integer USD cents. Submit a quote
 with the same session cookie and an idempotency key to create a simulated order.
@@ -67,6 +68,10 @@ app twice against that database. It checks the three fixture rows, bergamot
 matches with their full notes, and an empty result for an unknown note. It also
 checks duplicate saves, removals, recommendations, session isolation, concurrent
 order replay, price changes, key conflicts and database durability.
+
+For the optional client-logic test with Node.js (mock DOM, not a browser):
+
+    node scripts/catalog-ui-test.cjs
 
 The database and its example password are for local use only. No external
 catalog, customer data, real prices, account authentication, or live orders are included.

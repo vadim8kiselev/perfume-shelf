@@ -7,6 +7,9 @@
 body { font: 1rem system-ui; max-width: 44rem; margin: 3rem auto; padding: 0 1rem; color: #261d2c; background: #f9f5fa; }
 article { padding: .5rem 1rem; margin: 1rem 0; border: 1px solid #d5c8d9; border-radius: .6rem; background: white; }
 input, button { font: inherit; padding: .4rem; }
+button { margin: .2rem; }
+button:disabled { opacity: .55; }
+#quote-panel { padding: 1rem; border: 1px solid #d5c8d9; border-radius: .6rem; }
 </style>
 <h1>Perfume Shelf</h1>
 <p>A small catalog made with fictional fragrances.</p>
@@ -22,6 +25,17 @@ input, button { font: inherit; padding: .4rem; }
   <p>Saved in this browser session.</p>
   <p id="collection-status" role="status"></p>
   <ul id="collection"></ul>
+</section>
+<section aria-labelledby="recommendation-heading">
+  <h2 id="recommendation-heading">Recommendations</h2>
+  <p id="recommendation-status" role="status"></p>
+  <ul id="recommendations"></ul>
+</section>
+<section id="quote-panel" aria-labelledby="quote-heading">
+  <h2 id="quote-heading">Demo order</h2>
+  <p>Fictional offers only. No payments or real purchases.</p>
+  <p id="quote-status" role="status">Choose a fragrance to get a quote.</p>
+  <button id="place-order" type="button" disabled>Place demo order</button>
 </section>
 <script src="catalog.js" defer></script>
 </html>
