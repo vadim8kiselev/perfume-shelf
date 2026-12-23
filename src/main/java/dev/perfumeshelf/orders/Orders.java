@@ -1,0 +1,54 @@
+package dev.perfumeshelf.orders;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class Orders {
+    private static final String COLUMNS = "id, quote_id, amount_cents, currency";
+    private final JdbcClient jdbc;
+
+    Orders(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+    @Transactional
+    public Result place(UUID owner, String key, UUID quoteId) {
+        // Unique constraints serialize competing requests; no application lock.
+        var created = jdbc.sql("""
+            insert into demo_order(id, owner_id, quote_id, request_key, amount_cents, currency)
+            select :id, owner_id, id, :key, amount_cents, currency
+            from demo_quote where owner_id = :owner and id = :quote
+            on conflict do nothing
+            returning
+            """ + COLUMNS).param("id", UUID.randomUUID()).param("owner", owner)
+            .param("key", key).param("quote", quoteId).query(Order.class).optional();
+        if (created.isPresent()) return new Result(created.get(), true);
+
+        // A separate READ COMMITTED statement observes a winning concurrent insert.
+        var existing = jdbc.sql("select " + COLUMNS + " from demo_order where owner_id = :owner and request_key = :key")
+            .param("owner", owner).param("key", key).query(Order.class).optional();
+        if (existing.isPresent()) {
+            if (!existing.get().quoteId().equals(quoteId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key already used");
+            }
+            return new Result(existing.get(), false);
+        }
+        boolean known = jdbc.sql("select exists(select 1 from demo_quote where owner_id = :owner and id = :quote)")
+            .param("owner", owner).param("quote", quoteId).query(Boolean.class).single();
+        if (!known) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown quote");
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Quote already ordered");
+    }
+
+    Optional<Order> find(UUID owner, UUID id) {
+        if (owner == null) return Optional.empty();
+        return jdbc.sql("select " + COLUMNS + " from demo_order where owner_id = :owner and id = :id")
+            .param("owner", owner).param("id", id).query(Order.class).optional();
+    }
+
+    record Order(UUID id, UUID quoteId, int amountCents, String currency) {}
+    record Result(Order order, boolean created) {}
+}

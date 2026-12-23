@@ -1,5 +1,6 @@
 """Exercise the packaged catalog twice against the same disposable database."""
 
+from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 import json
 import os
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from zipfile import ZipFile
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
@@ -75,7 +77,68 @@ def check_collection(port):
     expect(recommend(first), [])
 
 
-def check(jar, launch):
+def database_check(driver, *args):
+    source = Path(__file__).with_name("DemoDatabaseCheck.java")
+    subprocess.run(["java", "-cp", str(driver), str(source), *args], check=True, timeout=20)
+
+
+def check_orders(port, driver):
+    jar = CookieJar()
+    browser = build_opener(HTTPCookieProcessor(jar))
+
+    def call(opener, path, data=None, key=None, cookie=None):
+        headers = {}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if key:
+            headers["Idempotency-Key"] = key
+        if cookie:
+            headers["Cookie"] = cookie
+        request = Request(f"http://127.0.0.1:{port}{path}", headers=headers,
+                          data=None if data is None else json.dumps(data).encode())
+        try:
+            with opener.open(request, timeout=8) as response:
+                return response.status, json.load(response)
+        except HTTPError as error:
+            return error.code, None
+
+    code, quote = call(browser, "/api/quotes", {"perfumeId": "citrus-switch"})
+    assert code == 201 and quote["amountCents"] == 6000 and quote["currency"] == "USD", (code, quote)
+    request = {"quoteId": quote["id"]}
+    cookie = "; ".join(f"{c.name}={c.value}" for c in jar)
+
+    def submit():
+        return call(build_opener(), "/api/demo-orders", request, "demo-retry", cookie)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: submit(), range(2)))
+    assert sorted(code for code, _ in results) == [200, 201], results
+    order = results[0][1]
+    assert order == results[1][1] and order["amountCents"] == 6000, results
+    database_check(driver, "order", quote["id"], order["id"], "6000")
+    try:
+        database_check(driver, "price", "5100")
+        assert submit() == (200, order), "Replay repriced order"
+        code, new_quote = call(browser, "/api/quotes", {"perfumeId": "citrus-switch"})
+        assert code == 201 and new_quote["amountCents"] == 6120, (code, new_quote)
+        assert call(browser, "/api/demo-orders", {"quoteId": new_quote["id"]}, "demo-retry")[0] == 409
+        assert call(browser, "/api/demo-orders", request, "another-key")[0] == 409
+    finally:
+        database_check(driver, "price", "5000")
+    assert call(browser, "/api/demo-orders/" + order["id"]) == (200, order)
+    assert call(build_opener(), "/api/demo-orders/" + order["id"])[0] == 404
+    assert call(build_opener(), "/api/demo-orders", request, "demo-retry")[0] == 404
+    second = build_opener(HTTPCookieProcessor(CookieJar()))
+    code, their_quote = call(second, "/api/quotes", {"perfumeId": "quiet-library"})
+    assert code == 201 and their_quote["amountCents"] == 7600
+    assert call(second, "/api/demo-orders/" + order["id"])[0] == 404
+    assert call(second, "/api/demo-orders", request, "demo-retry")[0] == 404
+    code, their_order = call(second, "/api/demo-orders", {"quoteId": their_quote["id"]}, "demo-retry")
+    assert code == 201 and their_order["id"] != order["id"]
+    return order
+
+
+def check(jar, launch, driver):
     with tempfile.TemporaryDirectory() as directory:
         log = Path(directory) / "app.log"
         with log.open("wb") as output:
@@ -107,7 +170,9 @@ def check(jar, launch):
                 if actual != expected:
                     raise AssertionError(f"{query or 'unfiltered'}: expected {expected}, got {actual}")
             check_collection(port)
-            print(f"{launch}: catalog filters and collection isolation passed", flush=True)
+            order = check_orders(port, driver)
+            print(f"{launch}: catalog, collection, recommendations, and concurrent order replay passed", flush=True)
+            return order
         except Exception:
             print(log.read_text(), file=sys.stderr)
             raise
@@ -124,5 +189,12 @@ def check(jar, launch):
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not Path(sys.argv[1]).is_file() or not os.environ.get("DATABASE_URL"):
         sys.exit("Usage: DATABASE_URL=<local disposable PostgreSQL JDBC URL> python3 scripts/catalog-smoke.py <jar>")
-    check(sys.argv[1], "First start")
-    check(sys.argv[1], "Restart with the same database")
+    with tempfile.TemporaryDirectory() as directory, ZipFile(sys.argv[1]) as archive:
+        name = next(n for n in archive.namelist() if n.startswith("BOOT-INF/lib/postgresql-") and n.endswith(".jar"))
+        driver = Path(archive.extract(name, directory))
+        first = check(sys.argv[1], "First start", driver)
+        second = check(sys.argv[1], "Restart with the same database", driver)
+        assert first["id"] != second["id"], "Distinct sessions should not share orders"
+        for order in (first, second):
+            database_check(driver, "order", order["quoteId"], order["id"], "6000")
+        print("Original orders survived restart at their accepted price", flush=True)

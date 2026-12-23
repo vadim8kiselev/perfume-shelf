@@ -8,3 +8,9 @@ insert into perfume_note (perfume_id, note) values
   ('quiet-library', 'cedar'), ('quiet-library', 'vanilla'),
   ('rain-garden', 'bergamot'), ('rain-garden', 'green tea')
 on conflict (perfume_id, note) do nothing;
+
+insert into demo_offer (perfume_id, seller, cost_cents, market_cents) values
+  ('citrus-switch', 'Demo Sample Shop', 5000, 7200),
+  ('quiet-library', 'Demo Sample Shop', 6500, 7600),
+  ('rain-garden', 'Fictional Counter', 4000, 5100)
+on conflict (perfume_id) do nothing;

@@ -38,6 +38,23 @@ distinct notes in your collection (shared notes divided by their union).
 Matching and unfamiliar notes explain the score; already-owned items are
 excluded. An empty collection returns no recommendations.
 
+## Synthetic quotes and orders
+
+A quote snapshots the fictional offer: acquisition cost plus 20%, capped at
+the fictional market price. Amounts are in integer USD cents. Submit a quote
+with the same session cookie and an idempotency key to create a simulated order.
+
+    curl -c shelf.cookies -b shelf.cookies -H 'Content-Type: application/json' -d '{"perfumeId":"citrus-switch"}' http://localhost:8080/api/quotes
+
+Use the returned quote ID as `quoteId`:
+
+    curl -b shelf.cookies -H 'Content-Type: application/json' -H 'Idempotency-Key: sample-1' -d '{"quoteId":"REPLACE_WITH_QUOTE_ID"}' http://localhost:8080/api/demo-orders
+
+Repeating the same request returns the original order and price. Reusing the
+key for another quote, or consuming the same quote with another key, returns
+409. Orders are durable in PostgreSQL, but the anonymous session is not
+durable across app restarts. No payments or real purchases are made.
+
 ## PostgreSQL smoke test
 
 With the local Compose database running, use Java 21, Maven, and Python 3:
@@ -48,9 +65,10 @@ With the local Compose database running, use Java 21, Maven, and Python 3:
 Point this only at the disposable demo database. The script starts the packaged
 app twice against that database. It checks the three fixture rows, bergamot
 matches with their full notes, and an empty result for an unknown note. It also
-checks duplicate saves, removals, unknown items, and isolation across sessions.
+checks duplicate saves, removals, recommendations, session isolation, concurrent
+order replay, price changes, key conflicts and database durability.
 
 The database and its example password are for local use only. No external
-catalog, customer data, prices, authentication, or live orders are included.
+catalog, customer data, real prices, account authentication, or live orders are included.
 
 See [Architecture](docs/ARCHITECTURE.md) for the planned services and deployment.

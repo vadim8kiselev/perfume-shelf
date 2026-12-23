@@ -16,3 +16,29 @@ create table if not exists shelf_entry (
     perfume_id text not null references perfume(id) on delete cascade,
     primary key (owner_id, perfume_id)
 );
+
+create table if not exists demo_offer (
+    perfume_id text primary key references perfume(id),
+    seller text not null,
+    cost_cents integer not null check (cost_cents between 1 and 10000000),
+    market_cents integer not null check (market_cents >= cost_cents)
+);
+create table if not exists demo_quote (
+    id uuid primary key,
+    owner_id uuid not null,
+    perfume_id text not null references perfume(id),
+    seller text not null,
+    amount_cents integer not null check (amount_cents > 0),
+    currency text not null check (currency = 'USD'),
+    unique (owner_id, id)
+);
+create table if not exists demo_order (
+    id uuid primary key,
+    owner_id uuid not null,
+    quote_id uuid not null unique,
+    request_key text not null,
+    amount_cents integer not null check (amount_cents > 0),
+    currency text not null check (currency = 'USD'),
+    unique (owner_id, request_key),
+    foreign key (owner_id, quote_id) references demo_quote(owner_id, id)
+);
