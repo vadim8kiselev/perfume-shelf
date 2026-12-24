@@ -14,3 +14,12 @@ insert into demo_offer (perfume_id, seller, cost_cents, market_cents) values
   ('quiet-library', 'Demo Sample Shop', 6500, 7600),
   ('rain-garden', 'Fictional Counter', 4000, 5100)
 on conflict (perfume_id) do nothing;
+
+-- Fictional historical observations; no real seller data.
+insert into demo_price_observation (perfume_id, seller, observed_at, cost_cents, market_cents) values
+  ('citrus-switch', 'Demo Sample Shop', '2026-12-01T12:00:00Z', 4800, 7000),
+  ('citrus-switch', 'Demo Sample Shop', '2026-12-15T12:00:00Z', 5000, 7200),
+  ('citrus-switch', 'Fictional Counter', '2026-12-15T12:00:00Z', 5300, 7300),
+  ('quiet-library', 'Demo Sample Shop', '2026-12-15T12:00:00Z', 6500, 7600),
+  ('rain-garden', 'Fictional Counter', '2026-12-15T12:00:00Z', 4000, 5100)
+on conflict (perfume_id, seller, observed_at) do nothing;

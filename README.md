@@ -43,6 +43,9 @@ excluded. An empty collection returns no recommendations.
 
 Inspect the current fictional cost, market price and proposed selling price at
 `GET /api/offers/{perfumeId}`. The price can change before creating a quote.
+`GET /api/offers/{perfumeId}/history?limit=20` returns up to 100 fictional
+seller observations, newest first. These dated samples are synthetic fixtures
+for comparing prices; live ingestion is not implemented.
 
 Use **Get demo quote** on a fragrance, then **Place demo order** to confirm.
 A quote snapshots the fictional offer: acquisition cost plus 20%, capped at

@@ -60,3 +60,14 @@ create table if not exists order_outbox (
 );
 create index if not exists order_outbox_pending_idx
     on order_outbox(created_at, id) where published_at is null;
+
+create table if not exists demo_price_observation (
+    perfume_id text not null references perfume(id),
+    seller text not null,
+    observed_at timestamptz not null,
+    cost_cents integer not null check (cost_cents between 1 and 10000000),
+    market_cents integer not null check (market_cents >= cost_cents),
+    primary key (perfume_id, seller, observed_at)
+);
+create index if not exists demo_price_history_idx
+    on demo_price_observation(perfume_id, observed_at desc, seller);

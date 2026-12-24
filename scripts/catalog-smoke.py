@@ -106,6 +106,13 @@ def check_orders(port, driver):
     assert code == 200 and offer["costCents"] == 5000 and offer["marketCents"] == 7200
     assert offer["amountCents"] == 6000 and offer["currency"] == "USD"
     assert call(browser, "/api/offers/unknown")[0] == 404
+    status, history = call(browser, "/api/offers/citrus-switch/history")
+    assert status == 200 and len(history) == 3
+    assert [(row["seller"], row["costCents"]) for row in history] == [
+        ("Demo Sample Shop", 5000), ("Fictional Counter", 5300), ("Demo Sample Shop", 4800)]
+    assert call(browser, "/api/offers/citrus-switch/history?limit=1")[1] == history[:1]
+    assert call(browser, "/api/offers/unknown/history") == (200, [])
+    assert call(browser, "/api/offers/citrus-switch/history?limit=0")[0] == 400
     code, quote = call(browser, "/api/quotes", {"perfumeId": "citrus-switch"})
     assert code == 201 and quote["amountCents"] == 6000 and quote["currency"] == "USD", (code, quote)
     request = {"quoteId": quote["id"]}
