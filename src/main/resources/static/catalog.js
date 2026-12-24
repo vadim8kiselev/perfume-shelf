@@ -17,6 +17,9 @@ const orders = document.querySelector('#orders');
 const ordersStatus = document.querySelector('#orders-status');
 const refreshOrdersButton = document.querySelector('#refresh-orders');
 let ordersRequest = 0;
+const prices = document.querySelector('#prices');
+const pricesStatus = document.querySelector('#prices-status');
+let priceRequest = 0;
 
 function synchronizeButtons() {
   for (const button of document.querySelectorAll('[data-collection-action], [data-quote-action]')) {
@@ -27,6 +30,45 @@ function synchronizeButtons() {
 
 function money(amountCents, currency) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amountCents / 100);
+}
+
+function priceButton(item) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Compare prices';
+  button.setAttribute('aria-label', 'Compare prices for ' + item.name);
+  button.addEventListener('click', () => comparePrices(item));
+  return button;
+}
+
+async function comparePrices(item) {
+  const request = ++priceRequest;
+  const path = '/api/offers/' + encodeURIComponent(item.id);
+  prices.replaceChildren();
+  pricesStatus.textContent = 'Loading prices for ' + item.name + '…';
+  try {
+    const [offerResponse, historyResponse] = await Promise.all([
+      fetch(path), fetch(path + '/history?limit=20')
+    ]);
+    if (!offerResponse.ok || !historyResponse.ok) throw Error('Price request failed');
+    const [offer, history] = await Promise.all([offerResponse.json(), historyResponse.json()]);
+    if (request !== priceRequest) return;
+    pricesStatus.textContent = item.name + ' · Demo quote ' + money(offer.amountCents, offer.currency) +
+      ' · Current fixture market ' + money(offer.marketCents, offer.currency);
+    for (const observation of history) {
+      const row = document.createElement('li');
+      row.textContent = observation.seller + ' · ' + money(observation.marketCents, observation.currency) +
+        ' market · ' + new Date(observation.observedAt).toISOString().slice(0, 10);
+      prices.append(row);
+    }
+    if (!history.length) {
+      const row = document.createElement('li');
+      row.textContent = 'No historical observations.';
+      prices.append(row);
+    }
+  } catch (error) {
+    if (request === priceRequest) pricesStatus.textContent = 'Could not load price comparison. Please try again.';
+  }
 }
 
 function quoteButton(item) {
@@ -197,7 +239,7 @@ async function browse(query, brandQuery = '') {
       heading.textContent = item.name + ' · ' + item.brand;
       description.textContent = item.description;
       notes.textContent = 'Notes: ' + item.notes.join(', ');
-      card.append(heading, description, notes, collectionButton('Save', 'PUT', item), quoteButton(item));
+      card.append(heading, description, notes, collectionButton('Save', 'PUT', item), quoteButton(item), priceButton(item));
       results.append(card);
     }
     status.textContent = items.length ? items.length + (items.length === 1 ? ' fragrance' : ' fragrances') : 'No matching fragrances.';

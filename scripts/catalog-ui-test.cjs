@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   'form', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#recommendations', '#recommendation-status', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders'
+  '#recommendations', '#recommendation-status', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -27,6 +27,7 @@ let saved = false;
 let orderRequests = 0;
 let storedOrder = false;
 let failHistory = false;
+let failPrices = false;
 const orderKeys = [];
 const response = (body, ok = true) => ({ ok, json: async () => body });
 const tick = () => new Promise(setImmediate);
@@ -49,6 +50,10 @@ const fetch = async (url, init = {}) => {
     saved = init.method === 'PUT';
     return response(null);
   }
+  if (url === '/api/offers/rain-garden') return response({amountCents: 4800, marketCents: 5100, currency: 'USD'}, !failPrices);
+  if (url === '/api/offers/rain-garden/history?limit=20') return response([
+    {seller: 'Fictional Counter', observedAt: '2026-12-15T12:00:00Z', marketCents: 5100, currency: 'USD'}
+  ]);
   if (url === '/api/quotes') {
     assert.deepEqual(JSON.parse(init.body), { perfumeId: rain.id });
     return response(quote);
@@ -84,6 +89,15 @@ const fetch = async (url, init = {}) => {
   await tick();
   assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
   assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);
+  cards[1].children[5].listeners.click();
+  await tick();
+  assert.match(nodes.get('#prices-status').textContent, /Rain Garden · Demo quote \$48\.00/);
+  assert.match(nodes.get('#prices').children[0].textContent, /Fictional Counter · \$51\.00 market · 2026-12-15/);
+  failPrices = true;
+  cards[1].children[5].listeners.click();
+  await tick();
+  assert.match(nodes.get('#prices-status').textContent, /Could not load/);
+  failPrices = false;
   getQuote.listeners.click();
   await tick();
   assert.match(status.textContent, /\$48\.00/);
