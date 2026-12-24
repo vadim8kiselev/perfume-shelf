@@ -59,6 +59,9 @@ key for another quote, or consuming the same quote with another key, returns
 409. Orders are durable in PostgreSQL, but the anonymous session is not
 durable across app restarts. No payments or real purchases are made.
 
+`GET /api/demo-orders?limit=20` lists up to 100 of the current session's
+demo orders, newest first, with creation timestamps when known.
+
 ## PostgreSQL smoke test
 
 With the local Compose database running, use Java 21, Maven, and Python 3:

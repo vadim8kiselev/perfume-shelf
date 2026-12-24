@@ -1,5 +1,7 @@
 package dev.perfumeshelf.orders;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -43,12 +45,23 @@ class Orders {
         throw new ResponseStatusException(HttpStatus.CONFLICT, "Quote already ordered");
     }
 
+    List<OrderSummary> list(UUID owner, int limit) {
+        if (owner == null) return List.of();
+        return jdbc.sql("""
+            select id, quote_id, amount_cents, currency, created_at
+            from demo_order where owner_id = :owner
+            order by created_at desc nulls last, id
+            limit :limit
+            """).param("owner", owner).param("limit", limit).query(OrderSummary.class).list();
+    }
+
     Optional<Order> find(UUID owner, UUID id) {
         if (owner == null) return Optional.empty();
         return jdbc.sql("select " + COLUMNS + " from demo_order where owner_id = :owner and id = :id")
             .param("owner", owner).param("id", id).query(Order.class).optional();
     }
 
+    record OrderSummary(UUID id, UUID quoteId, int amountCents, String currency, OffsetDateTime createdAt) {}
     record Order(UUID id, UUID quoteId, int amountCents, String currency) {}
     record Result(Order order, boolean created) {}
 }

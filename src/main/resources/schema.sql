@@ -42,3 +42,9 @@ create table if not exists demo_order (
     unique (owner_id, request_key),
     foreign key (owner_id, quote_id) references demo_quote(owner_id, id)
 );
+
+-- Existing demo orders have unknown creation times.
+alter table demo_order add column if not exists created_at timestamptz;
+alter table demo_order alter column created_at set default current_timestamp;
+create index if not exists demo_order_owner_created_idx
+    on demo_order(owner_id, created_at desc nulls last, id);

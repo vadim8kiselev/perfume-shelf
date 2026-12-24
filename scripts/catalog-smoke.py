@@ -131,6 +131,12 @@ def check_orders(port, driver):
     finally:
         database_check(driver, "price", "5000")
     assert call(browser, "/api/demo-orders/" + order["id"]) == (200, order)
+    status, history = call(browser, "/api/demo-orders?limit=1")
+    assert status == 200 and len(history) == 1 and history[0]["id"] == order["id"]
+    assert history[0]["createdAt"] is not None
+    assert call(browser, "/api/demo-orders?limit=0")[0] == 400
+    assert call(browser, "/api/demo-orders?limit=101")[0] == 400
+    assert call(build_opener(), "/api/demo-orders") == (200, [])
     assert call(build_opener(), "/api/demo-orders/" + order["id"])[0] == 404
     assert call(build_opener(), "/api/demo-orders", request, "demo-retry")[0] == 404
     second = build_opener(HTTPCookieProcessor(CookieJar()))
@@ -140,6 +146,8 @@ def check_orders(port, driver):
     assert call(second, "/api/demo-orders", request, "demo-retry")[0] == 404
     code, their_order = call(second, "/api/demo-orders", {"quoteId": their_quote["id"]}, "demo-retry")
     assert code == 201 and their_order["id"] != order["id"]
+    assert [entry["id"] for entry in call(second, "/api/demo-orders")[1]] == [their_order["id"]]
+    assert [entry["id"] for entry in call(browser, "/api/demo-orders")[1]] == [order["id"]]
     return order
 
 
