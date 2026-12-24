@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   'form', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#recommendations', '#recommendation-status', '#quote-status', '#place-order'
+  '#recommendations', '#recommendation-status', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -25,6 +25,8 @@ const order = { id: 'o-1', quoteId: quote.id, amountCents: 4800, currency: 'USD'
 const pending = [];
 let saved = false;
 let orderRequests = 0;
+let storedOrder = false;
+let failHistory = false;
 const orderKeys = [];
 const response = (body, ok = true) => ({ ok, json: async () => body });
 const tick = () => new Promise(setImmediate);
@@ -51,9 +53,14 @@ const fetch = async (url, init = {}) => {
     assert.deepEqual(JSON.parse(init.body), { perfumeId: rain.id });
     return response(quote);
   }
+  if (url === '/api/demo-orders?limit=20') {
+    if (failHistory) return response(null, false);
+    return response(storedOrder ? [{ ...order, createdAt: '2026-12-24T08:00:00Z' }] : []);
+  }
   if (url === '/api/demo-orders') {
     orderKeys.push(init.headers['Idempotency-Key']);
     assert.deepEqual(JSON.parse(init.body), { quoteId: quote.id });
+    storedOrder = true;
     if (++orderRequests === 1) throw Error('Lost response');
     return response(order);
   }
@@ -71,6 +78,7 @@ const fetch = async (url, init = {}) => {
   const status = nodes.get('#quote-status');
   assert.equal(save.disabled, false);
   assert.equal(place.disabled, true);
+  assert.match(nodes.get('#orders-status').textContent, /No demo orders/);
   save.listeners.click();
   save.listeners.click();
   await tick();
@@ -88,6 +96,16 @@ const fetch = async (url, init = {}) => {
   assert.match(status.textContent, /Simulated order o-1/);
   assert.deepEqual(orderKeys, ['quote-q-1', 'quote-q-1']);
   assert.equal(place.disabled, true);
+  assert.match(nodes.get('#orders').children[0].textContent, /Order o-1 · \$48\.00/);
+  failHistory = true;
+  nodes.get('#refresh-orders').listeners.click();
+  await tick();
+  assert.match(nodes.get('#orders-status').textContent, /Could not refresh/);
+  assert.match(nodes.get('#orders').children[0].textContent, /Order o-1/);
+  failHistory = false;
+  nodes.get('#refresh-orders').listeners.click();
+  await tick();
+  assert.match(nodes.get('#orders-status').textContent, /1 recent/);
   nodes.get('#collection').children[0].children[1].listeners.click();
   await tick();
   assert.equal(nodes.get('#recommendations').children.length, 0);

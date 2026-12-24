@@ -13,6 +13,10 @@ const recommendations = document.querySelector('#recommendations');
 const recommendationStatus = document.querySelector('#recommendation-status');
 const quoteStatus = document.querySelector('#quote-status');
 const placeOrder = document.querySelector('#place-order');
+const orders = document.querySelector('#orders');
+const ordersStatus = document.querySelector('#orders-status');
+const refreshOrdersButton = document.querySelector('#refresh-orders');
+let ordersRequest = 0;
 
 function synchronizeButtons() {
   for (const button of document.querySelectorAll('[data-collection-action], [data-quote-action]')) {
@@ -59,6 +63,27 @@ async function getQuote(item) {
   }
 }
 
+async function refreshOrders() {
+  const request = ++ordersRequest;
+  ordersStatus.textContent = 'Loading orders…';
+  try {
+    const response = await fetch('/api/demo-orders?limit=20');
+    if (!response.ok) throw Error('Orders request failed');
+    const items = await response.json();
+    if (request !== ordersRequest) return;
+    orders.replaceChildren();
+    for (const item of items) {
+      const row = document.createElement('li');
+      row.textContent = 'Order ' + item.id + ' · ' + money(item.amountCents, item.currency) +
+        (item.createdAt ? ' · ' + new Date(item.createdAt).toLocaleString() : '');
+      orders.append(row);
+    }
+    ordersStatus.textContent = items.length ? items.length + ' recent order(s)' : 'No demo orders yet.';
+  } catch (error) {
+    if (request === ordersRequest) ordersStatus.textContent = 'Could not refresh orders. Please try again.';
+  }
+}
+
 async function submitOrder() {
   if (changingCollection || checkoutBusy || !activeQuote) return;
   checkoutBusy = true;
@@ -75,6 +100,7 @@ async function submitOrder() {
     quoteStatus.textContent = 'Simulated order ' + order.id + ' · ' +
       money(order.amountCents, order.currency);
     activeQuote = null;
+    await refreshOrders();
   } catch (error) {
     quoteStatus.textContent = 'Could not confirm the demo order. Retry to recover the same order.';
   } finally {
@@ -182,6 +208,8 @@ async function browse(query, brandQuery = '') {
 form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value); });
 form.addEventListener('reset', () => browse(''));
 placeOrder.addEventListener('click', submitOrder);
+refreshOrdersButton.addEventListener('click', refreshOrders);
+refreshOrders();
 browse('');
 refreshCollection()
   .then(refreshRecommendations)

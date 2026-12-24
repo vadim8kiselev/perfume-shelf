@@ -39,5 +39,12 @@ button:disabled { opacity: .55; }
   <p id="quote-status" role="status">Choose a fragrance to get a quote.</p>
   <button id="place-order" type="button" disabled>Place demo order</button>
 </section>
+<section aria-labelledby="orders-heading">
+  <h2 id="orders-heading">My demo orders</h2>
+  <p>Recent simulated purchases for this browser session.</p>
+  <button id="refresh-orders" type="button">Refresh orders</button>
+  <p id="orders-status" role="status"></p>
+  <ul id="orders"></ul>
+</section>
 <script src="catalog.js" defer></script>
 </html>

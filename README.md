@@ -64,7 +64,8 @@ key for another quote, or consuming the same quote with another key, returns
 durable across app restarts. No payments or real purchases are made.
 
 `GET /api/demo-orders?limit=20` lists up to 100 of the current session's
-demo orders, newest first, with creation timestamps when known.
+demo orders, newest first, with creation timestamps when known. The catalog
+page refreshes My demo orders after checkout and on request.
 
 ## Order events
 
