@@ -77,7 +77,17 @@ The outbox dispatcher claims one pending record using a PostgreSQL row lock
 with SKIP LOCKED, waits for acknowledgement from its publisher, then marks the
 record published. A failed attempt rolls back; a crash after acknowledgement
 can redeliver the same event ID (at-least-once, not exactly-once).
-The broker publisher is not wired yet; events remain pending by default.
+Events remain pending by default. With a local Kafka broker and an existing
+`perfume.orders.v1` topic, enable the optional publisher:
+
+    SPRING_PROFILES_ACTIVE=kafka-outbox KAFKA_BOOTSTRAP_SERVERS=127.0.0.1:9092 mvn spring-boot:run
+
+Events contain a versioned JSON envelope, stable event ID, and accepted order
+payload, keyed by order ID. Acknowledgements are required before the database
+row is marked published. Consumers must deduplicate by event ID; producer
+idempotence alone does not prevent duplicates across a crash. The scheduler
+drains at most 20 records per pass and waits before retrying a failed send.
+The unit test mocks Kafka acknowledgement; it does not test a running broker.
 
 To run the dispatcher integration test, point it at a **fresh disposable**
 PostgreSQL database with no pending events:
