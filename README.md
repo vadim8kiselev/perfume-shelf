@@ -62,6 +62,13 @@ durable across app restarts. No payments or real purchases are made.
 `GET /api/demo-orders?limit=20` lists up to 100 of the current session's
 demo orders, newest first, with creation timestamps when known.
 
+## Order events
+
+Each newly accepted demo order and its `OrderPlaced` event are committed
+in the same PostgreSQL transaction. Replays do not enqueue another event.
+The outbox stores the accepted amount, currency and IDs, not session data.
+The broker publisher is not wired yet; events remain pending.
+
 ## PostgreSQL smoke test
 
 With the local Compose database running, use Java 21, Maven, and Python 3:

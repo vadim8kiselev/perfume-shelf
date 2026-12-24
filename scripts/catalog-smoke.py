@@ -120,6 +120,7 @@ def check_orders(port, driver):
     order = results[0][1]
     assert order == results[1][1] and order["amountCents"] == 6000, results
     database_check(driver, "order", quote["id"], order["id"], "6000")
+    database_check(driver, "outbox", order["id"], quote["id"], "6000")
     try:
         database_check(driver, "price", "5100")
         assert call(browser, "/api/offers/citrus-switch")[1]["amountCents"] == 6120
@@ -210,4 +211,5 @@ if __name__ == "__main__":
         assert first["id"] != second["id"], "Distinct sessions should not share orders"
         for order in (first, second):
             database_check(driver, "order", order["quoteId"], order["id"], "6000")
+            database_check(driver, "outbox", order["id"], order["quoteId"], "6000")
         print("Original orders survived restart at their accepted price", flush=True)

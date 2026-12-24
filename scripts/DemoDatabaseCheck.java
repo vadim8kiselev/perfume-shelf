@@ -28,6 +28,22 @@ class DemoDatabaseCheck {
                         }
                     }
                 }
+            } else if (args[0].equals("outbox")) {
+                try (var sql = connection.prepareStatement("""
+                    select event_type, payload->>'orderId', payload->>'quoteId',
+                        payload->>'amountCents', payload->>'currency', published_at
+                    from order_outbox where order_id = ?
+                    """)) {
+                    sql.setObject(1, UUID.fromString(args[1]));
+                    try (var rows = sql.executeQuery()) {
+                        if (!rows.next() || !"OrderPlaced".equals(rows.getString(1))
+                            || !args[1].equals(rows.getString(2)) || !args[2].equals(rows.getString(3))
+                            || !args[3].equals(rows.getString(4)) || !"USD".equals(rows.getString(5))
+                            || rows.getObject(6) != null || rows.next()) {
+                            throw new AssertionError("Expected exactly one pending event with the accepted order price");
+                        }
+                    }
+                }
             } else {
                 throw new IllegalArgumentException("Unknown database check");
             }

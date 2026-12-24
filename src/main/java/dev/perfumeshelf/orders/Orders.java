@@ -28,7 +28,18 @@ class Orders {
             returning
             """ + COLUMNS).param("id", UUID.randomUUID()).param("owner", owner)
             .param("key", key).param("quote", quoteId).query(Order.class).optional();
-        if (created.isPresent()) return new Result(created.get(), true);
+        if (created.isPresent()) {
+            var order = created.get();
+            jdbc.sql("""
+                insert into order_outbox(id, order_id, event_type, payload)
+                values (:id, :order, 'OrderPlaced', jsonb_build_object(
+                    'orderId', cast(:order as text), 'quoteId', cast(:quote as text),
+                    'amountCents', cast(:amount as integer), 'currency', cast(:currency as text)))
+                """).param("id", UUID.randomUUID()).param("order", order.id())
+                .param("quote", order.quoteId()).param("amount", order.amountCents())
+                .param("currency", order.currency()).update();
+            return new Result(order, true);
+        }
 
         // A separate READ COMMITTED statement observes a winning concurrent insert.
         var existing = jdbc.sql("select " + COLUMNS + " from demo_order where owner_id = :owner and request_key = :key")

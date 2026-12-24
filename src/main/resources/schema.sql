@@ -48,3 +48,14 @@ alter table demo_order add column if not exists created_at timestamptz;
 alter table demo_order alter column created_at set default current_timestamp;
 create index if not exists demo_order_owner_created_idx
     on demo_order(owner_id, created_at desc nulls last, id);
+
+create table if not exists order_outbox (
+    id uuid primary key,
+    order_id uuid not null unique references demo_order(id),
+    event_type text not null check (event_type = 'OrderPlaced'),
+    payload jsonb not null,
+    created_at timestamptz not null default current_timestamp,
+    published_at timestamptz
+);
+create index if not exists order_outbox_pending_idx
+    on order_outbox(created_at, id) where published_at is null;
