@@ -16,10 +16,14 @@ class CatalogController {
     }
 
     @GetMapping("/api/perfumes")
-    List<Catalog.Perfume> browse(@RequestParam(name = "note", defaultValue = "") String note) {
+    List<Catalog.Perfume> browse(@RequestParam(name = "note", defaultValue = "") String note,
+                                 @RequestParam(name = "brand", defaultValue = "") String brand) {
         if (note.length() > 80) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Note must be at most 80 characters");
         }
-        return catalog.findByNote(note);
+        if (brand.length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand must be at most 80 characters");
+        }
+        return catalog.search(note, brand);
     }
 }

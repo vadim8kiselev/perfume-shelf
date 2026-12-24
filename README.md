@@ -1,7 +1,8 @@
 # Perfume Shelf
 
 Browse a fictional fragrance catalog and filter by exact note. Matches retain
-all of their notes, not just the note used to find them.
+all of their notes, not just the note used to find them. Combine an exact
+note and a case-insensitive brand filter on the catalog page.
 
 ## Run locally
 

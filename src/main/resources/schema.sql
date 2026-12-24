@@ -4,6 +4,7 @@ create table if not exists perfume (
     brand text not null,
     description text not null
 );
+create index if not exists perfume_brand_idx on perfume(lower(brand));
 create table if not exists perfume_note (
     perfume_id text not null references perfume(id) on delete cascade,
     note text not null,

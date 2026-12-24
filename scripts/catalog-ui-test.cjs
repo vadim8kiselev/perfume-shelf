@@ -13,7 +13,7 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  'form', '#results', '#status', '#note', '#collection', '#collection-status',
+  'form', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
   '#recommendations', '#recommendation-status', '#quote-status', '#place-order'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
@@ -91,5 +91,13 @@ const fetch = async (url, init = {}) => {
   nodes.get('#collection').children[0].children[1].listeners.click();
   await tick();
   assert.equal(nodes.get('#recommendations').children.length, 0);
+  nodes.get('#note').value = 'bergamot';
+  nodes.get('#brand').value = 'Example Atelier';
+  nodes.get('form').listeners.submit({ preventDefault() {} });
+  await tick();
+  assert.ok(pending.some(([url]) => url.includes('note=bergamot&brand=Example+Atelier')));
+  nodes.get('form').listeners.reset();
+  await tick();
+  assert.ok(pending.some(([url]) => url.includes('note=&brand=')));
   console.log('Collection, recommendation, quote and lost-response retry UI logic passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

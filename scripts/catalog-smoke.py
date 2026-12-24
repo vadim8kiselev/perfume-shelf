@@ -178,6 +178,9 @@ def check(jar, launch, driver):
                 "": list(EXPECTED.items()),
                 "?note=bergamot": [(key, EXPECTED[key]) for key in ("citrus-switch", "rain-garden")],
                 "?note=does-not-exist": [],
+                "?brand=example%20atelier": [(key, EXPECTED[key]) for key in ("citrus-switch", "quiet-library")],
+                "?note=bergamot&brand=Example%20Atelier": [("citrus-switch", EXPECTED["citrus-switch"])],
+                "?note=vanilla&brand=Fictional%20Studio": [],
             }
             for query, expected in cases.items():
                 actual = fetch(port, query)

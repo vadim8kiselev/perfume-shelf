@@ -2,6 +2,7 @@ const form = document.querySelector('form');
 const results = document.querySelector('#results');
 const status = document.querySelector('#status');
 const note = document.querySelector('#note');
+const brand = document.querySelector('#brand');
 const collection = document.querySelector('#collection');
 const collectionStatus = document.querySelector('#collection-status');
 let currentSearch;
@@ -150,14 +151,14 @@ async function changeCollection(method, id) {
   }
 }
 
-async function browse(query) {
+async function browse(query, brandQuery = '') {
   currentSearch?.abort();
   const search = new AbortController();
   currentSearch = search;
   results.replaceChildren();
   status.textContent = 'Loading…';
   try {
-    const params = new URLSearchParams({ note: query });
+    const params = new URLSearchParams({ note: query, brand: brandQuery });
     const response = await fetch('/api/perfumes?' + params, { signal: search.signal });
     if (!response.ok) throw Error('Catalog request failed');
     const items = await response.json();
@@ -178,7 +179,7 @@ async function browse(query) {
     if (!search.signal.aborted) status.textContent = 'Could not load the catalog. Please try again.';
   }
 }
-form.addEventListener('submit', event => { event.preventDefault(); browse(note.value); });
+form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value); });
 form.addEventListener('reset', () => browse(''));
 placeOrder.addEventListener('click', submitOrder);
 browse('');
