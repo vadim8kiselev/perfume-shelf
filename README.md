@@ -40,6 +40,9 @@ excluded. An empty collection returns no recommendations.
 
 ## Synthetic quotes and orders
 
+Inspect the current fictional cost, market price and proposed selling price at
+`GET /api/offers/{perfumeId}`. The price can change before creating a quote.
+
 Use **Get demo quote** on a fragrance, then **Place demo order** to confirm.
 A quote snapshots the fictional offer: acquisition cost plus 20%, capped at
 the fictional market price. Amounts are in integer USD cents. Submit a quote

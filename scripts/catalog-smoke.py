@@ -102,6 +102,10 @@ def check_orders(port, driver):
         except HTTPError as error:
             return error.code, None
 
+    code, offer = call(browser, "/api/offers/citrus-switch")
+    assert code == 200 and offer["costCents"] == 5000 and offer["marketCents"] == 7200
+    assert offer["amountCents"] == 6000 and offer["currency"] == "USD"
+    assert call(browser, "/api/offers/unknown")[0] == 404
     code, quote = call(browser, "/api/quotes", {"perfumeId": "citrus-switch"})
     assert code == 201 and quote["amountCents"] == 6000 and quote["currency"] == "USD", (code, quote)
     request = {"quoteId": quote["id"]}
@@ -118,6 +122,7 @@ def check_orders(port, driver):
     database_check(driver, "order", quote["id"], order["id"], "6000")
     try:
         database_check(driver, "price", "5100")
+        assert call(browser, "/api/offers/citrus-switch")[1]["amountCents"] == 6120
         assert submit() == (200, order), "Replay repriced order"
         code, new_quote = call(browser, "/api/quotes", {"perfumeId": "citrus-switch"})
         assert code == 201 and new_quote["amountCents"] == 6120, (code, new_quote)
