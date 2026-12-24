@@ -73,7 +73,18 @@ page refreshes My demo orders after checkout and on request.
 Each newly accepted demo order and its `OrderPlaced` event are committed
 in the same PostgreSQL transaction. Replays do not enqueue another event.
 The outbox stores the accepted amount, currency and IDs, not session data.
-The broker publisher is not wired yet; events remain pending.
+The outbox dispatcher claims one pending record using a PostgreSQL row lock
+with SKIP LOCKED, waits for acknowledgement from its publisher, then marks the
+record published. A failed attempt rolls back; a crash after acknowledgement
+can redeliver the same event ID (at-least-once, not exactly-once).
+The broker publisher is not wired yet; events remain pending by default.
+
+To run the dispatcher integration test, point it at a **fresh disposable**
+PostgreSQL database with no pending events:
+
+    OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test mvn -Dtest=OrderOutboxIntegrationTest test
+
+The test checks failure/retry and competing dispatchers against real PostgreSQL.
 
 ## PostgreSQL smoke test
 
