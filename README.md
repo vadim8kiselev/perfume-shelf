@@ -128,3 +128,21 @@ The database and its example password are for local use only. No external
 catalog, customer data, real prices, account authentication, or live orders are included.
 
 See [Architecture](docs/ARCHITECTURE.md) for the planned services and deployment.
+
+## Catalog cache
+
+The optional Redis cache stores only public catalog search responses, including
+empty responses. It normalizes note and brand filters, uses versioned keys,
+and expires entries after 60 seconds. PostgreSQL remains authoritative;
+unavailable Redis or malformed cached JSON falls back to a database query.
+No collections, sessions, or orders are cached.
+
+    docker compose --profile redis up -d db redis
+    SPRING_PROFILES_ACTIVE=redis-catalog mvn spring-boot:run
+
+Run the integration test with a disposable local database and Redis instance:
+
+    OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test CATALOG_TEST_REDIS_PORT=6379 mvn -Dtest=CatalogCacheIntegrationTest test
+
+The test checks a real cache hit after the backing row changes, normalized
+filters, cache misses, expiry configuration, and malformed-cache recovery.
