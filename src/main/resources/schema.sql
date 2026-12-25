@@ -71,3 +71,13 @@ create table if not exists demo_price_observation (
 );
 create index if not exists demo_price_history_idx
     on demo_price_observation(perfume_id, observed_at desc, seller);
+
+-- Independent consumer projection; duplicate delivery must not duplicate the order.
+create table if not exists received_order_event (
+    event_id uuid primary key,
+    order_id uuid not null unique,
+    quote_id uuid not null,
+    amount_cents integer not null check (amount_cents > 0),
+    currency text not null check (currency = 'USD'),
+    received_at timestamptz not null default current_timestamp
+);

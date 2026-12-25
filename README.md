@@ -87,7 +87,18 @@ payload, keyed by order ID. Acknowledgements are required before the database
 row is marked published. Consumers must deduplicate by event ID; producer
 idempotence alone does not prevent duplicates across a crash. The scheduler
 drains at most 20 records per pass and waits before retrying a failed send.
-The unit test mocks Kafka acknowledgement; it does not test a running broker.
+The consumer commits offsets only after its PostgreSQL projection succeeds.
+Repeated event IDs with identical payloads are harmless; a conflicting event ID
+or invalid event is rejected and retried without advancing the offset. An
+operator must resolve a poison record rather than silently omit it.
+
+For the complete producer → embedded Kafka broker → consumer integration test,
+use a fresh disposable PostgreSQL database:
+
+    OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test mvn -Dtest=KafkaOrderFlowIntegrationTest test
+
+The test checks real broker delivery and duplicate redelivery, including the
+projection's rejection of conflicting payloads.
 
 To run the dispatcher integration test, point it at a **fresh disposable**
 PostgreSQL database with no pending events:
