@@ -12,21 +12,33 @@ class Catalog {
     private final JdbcClient jdbc;
 
     private final ObjectProvider<CatalogSearchCache> cache;
+    private final ObjectProvider<ElasticsearchCatalog> index;
 
-    Catalog(JdbcClient jdbc, ObjectProvider<CatalogSearchCache> cache) {
+    Catalog(JdbcClient jdbc, ObjectProvider<CatalogSearchCache> cache,
+            ObjectProvider<ElasticsearchCatalog> index) {
         this.jdbc = jdbc;
         this.cache = cache;
+        this.index = index;
     }
 
     List<Perfume> search(String note, String brand) {
         var normalizedNote = note.strip().toLowerCase(Locale.ROOT);
         var normalizedBrand = brand.strip().toLowerCase(Locale.ROOT);
         var optionalCache = cache.getIfAvailable();
-        return optionalCache == null ? query(normalizedNote, normalizedBrand)
-            : optionalCache.search(normalizedNote, normalizedBrand, () -> query(normalizedNote, normalizedBrand));
+        return optionalCache == null ? indexedSearch(normalizedNote, normalizedBrand)
+            : optionalCache.search(normalizedNote, normalizedBrand, () -> indexedSearch(normalizedNote, normalizedBrand));
     }
 
-    private List<Perfume> query(String note, String brand) {
+    private List<Perfume> indexedSearch(String note, String brand) {
+        var optionalIndex = index.getIfAvailable();
+        if (optionalIndex != null) {
+            var result = optionalIndex.search(note, brand);
+            if (result.isPresent()) return result.get();
+        }
+        return query(note, brand);
+    }
+
+    List<Perfume> query(String note, String brand) {
         return jdbc.sql("""
             select p.id, p.name, p.brand, p.description,
                    array_agg(n.note order by n.note) as notes

@@ -146,3 +146,27 @@ Run the integration test with a disposable local database and Redis instance:
 
 The test checks a real cache hit after the backing row changes, normalized
 filters, cache misses, expiry configuration, and malformed-cache recovery.
+
+## Elasticsearch catalog search
+
+The optional search profile builds a versioned immutable index from the
+fictional PostgreSQL catalog at startup and serves note/brand filters through
+Elasticsearch. It replays identical snapshots using stable document IDs,
+retains all notes, and uses sorted search-after pagination. Runtime search
+failures fall back to PostgreSQL. PostgreSQL is still the source of truth.
+A new catalog snapshot is built on restart; live change ingestion and old
+snapshot retention management are future work.
+
+    docker compose --profile search up -d db elasticsearch
+    SPRING_PROFILES_ACTIVE=elasticsearch-catalog mvn spring-boot:run
+
+This is an isolated local demo, not a production Elasticsearch deployment.
+To test against a disposable Elasticsearch instance and PostgreSQL database:
+
+    OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test CATALOG_TEST_ELASTIC_PORT=9200 mvn -Dtest=ElasticsearchCatalogIntegrationTest test
+
+The HTTP contract test uses a local stub to exercise index replay, pagination
+and unavailable-index handling. Live-server acceptance remains pending: the
+Elasticsearch distribution could not attach its entitlement agent in the
+restricted development environment. The integration test is provided for a
+supported local runtime; the stub is not a substitute for that test.
