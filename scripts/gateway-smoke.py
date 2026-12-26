@@ -24,6 +24,7 @@ assert len(items) == 1 and items[0]["id"] == "citrus-switch"
 assert call("/api/collection")[1] == []
 assert call("/api/collection/citrus-switch", "PUT")[0] == 204
 assert call("/api/collection")[1][0]["id"] == "citrus-switch"
+assert call("/api/preference-graph")[1]["nodes"][0]["id"] == "citrus-switch"
 quote = call("/api/quotes", "POST", {"perfumeId": "citrus-switch"})[1]
 headers = {"Idempotency-Key": "gateway-smoke"}
 order1 = call("/api/demo-orders", "POST", {"quoteId": quote["id"]}, headers)

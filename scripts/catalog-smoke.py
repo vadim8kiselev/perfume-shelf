@@ -54,6 +54,12 @@ def check_collection(port):
                 raise AssertionError("Recommendations must not be cached")
             return json.load(response)
 
+    def graph(browser):
+        with browser.open(f"http://127.0.0.1:{port}/api/preference-graph", timeout=5) as response:
+            expect(response.headers.get("Cache-Control"), "no-store")
+            return json.load(response)
+
+    expect(graph(first), {"nodes": [], "links": []})
     expect(recommend(first), [])
     expect(call(first), (200, []))
     expect(call(first, "PUT", "citrus-switch"), (204, None))
@@ -64,6 +70,18 @@ def check_collection(port):
     expect(call(second, "DELETE", "citrus-switch"), (204, None))
     expect(call(second), (200, ["quiet-library"]))
     expect(call(first), (200, ["citrus-switch"]))
+    first_graph = graph(first)
+    second_graph = graph(second)
+    expect([n["id"] for n in first_graph["nodes"] if n["owned"]], ["citrus-switch"])
+    expect([n["id"] for n in second_graph["nodes"] if n["owned"]], ["quiet-library"])
+    expect(len(first_graph["links"]), 3)
+    link = next(l for l in first_graph["links"] if l["source"] == "citrus-switch" and l["target"] == "quiet-library")
+    expect(link["sharedNotes"], ["cedar"])
+    expect(link["sameBrand"], True)
+    expect(link["similarity"], 1 / 3)
+    dissimilar = next(l for l in first_graph["links"] if l["source"] == "quiet-library" and l["target"] == "rain-garden")
+    expect(dissimilar["similarity"], 0.0)
+    expect(dissimilar["sharedNotes"], [])
     matches = recommend(first)
     expect([row["id"] for row in matches], ["quiet-library", "rain-garden"])
     expect(matches[0]["sharedNotes"], ["cedar"])
@@ -75,6 +93,7 @@ def check_collection(port):
     expect(call(first, "DELETE", "citrus-switch"), (204, None))
     expect(call(first), (200, []))
     expect(recommend(first), [])
+    expect(graph(first), {"nodes": [], "links": []})
 
 
 def database_check(driver, *args):

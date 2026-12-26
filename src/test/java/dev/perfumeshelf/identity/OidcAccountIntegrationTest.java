@@ -46,6 +46,7 @@ class OidcAccountIntegrationTest {
         mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/api/collection")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/preference-graph")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/session")).andExpect(status().isOk())
             .andExpect(jsonPath("$.loginRequired").value(true)).andExpect(jsonPath("$.csrfToken").isString())
             .andExpect(jsonPath("$.csrfParameter").value("_csrf"));
@@ -56,6 +57,11 @@ class OidcAccountIntegrationTest {
             .andExpect(jsonPath("$[0].id").value("citrus-switch"));
         mvc.perform(get("/api/collection").with(user(bob))).andExpect(status().isOk())
             .andExpect(content().json("[]"));
+        mvc.perform(get("/api/preference-graph").with(user(alice))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.nodes[0].id").value("citrus-switch"))
+            .andExpect(jsonPath("$.nodes[0].owned").value(true));
+        mvc.perform(get("/api/preference-graph").with(user(bob))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.nodes").isEmpty());
         mvc.perform(delete("/api/collection/citrus-switch").with(user(alice)).with(csrf()))
             .andExpect(status().isNoContent());
         mvc.perform(post("/logout").with(user(alice))).andExpect(status().isForbidden());

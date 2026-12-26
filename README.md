@@ -39,6 +39,12 @@ distinct notes in your collection (shared notes divided by their union).
 Matching and unfamiliar notes explain the score; already-owned items are
 excluded. An empty collection returns no recommendations.
 
+`GET /api/preference-graph` returns up to 12 saved fragrances and 12 candidates
+ranked by shared notes. Each pair includes note-set Jaccard similarity, the
+shared notes and a same-brand indicator. Zero-overlap pairs remain visible;
+an empty collection returns no graph. This endpoint is private to the current
+session or signed-in account.
+
 ## Synthetic quotes and orders
 
 Inspect the current fictional cost, market price and proposed selling price at
