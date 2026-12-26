@@ -43,7 +43,8 @@ excluded. An empty collection returns no recommendations.
 ranked by shared notes. Each pair includes note-set Jaccard similarity, the
 shared notes and a same-brand indicator. Zero-overlap pairs remain visible;
 an empty collection returns no graph. This endpoint is private to the current
-session or signed-in account.
+session or signed-in account. The browser map lets you choose any displayed
+saved fragrance as the reference and shows closer notes nearer to the center.
 
 ## Synthetic quotes and orders
 

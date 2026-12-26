@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#recommendations', '#recommendation-status', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -31,12 +31,15 @@ let orderRequests = 0;
 let storedOrder = false;
 let failHistory = false;
 let failPrices = false;
+let failGraph = false;
+let secondSaved = false;
 const orderKeys = [];
 const response = (body, ok = true) => ({ ok, json: async () => body });
 const tick = () => new Promise(setImmediate);
 const document = {
   querySelector: id => nodes.get(id),
   createElement: () => new Element(),
+  createElementNS: () => new Element(),
   querySelectorAll() {
     const visit = n => [n, ...n.children.flatMap(visit)];
     return [...nodes.values()].flatMap(visit).filter(n =>
@@ -52,6 +55,10 @@ const fetch = async (url, init = {}) => {
   if (url === '/api/collection') return response(saved ? [citrus] : []);
   if (url === '/api/recommendations') return response(saved
     ? [{ ...rain, score: 1 / 3, sharedNotes: ['bergamot'], newNotes: ['green tea'] }] : []);
+  if (url === '/api/preference-graph') return response(saved ? {
+    nodes: [{ ...citrus, owned: true }, { ...rain, owned: secondSaved }],
+    links: [{source: citrus.id, target: rain.id, similarity: 1 / 3, sharedNotes: ['bergamot'], sameBrand: false}]
+  } : {nodes: [], links: []}, !failGraph);
   if (url === '/api/collection/citrus-switch') {
     saved = init.method === 'PUT';
     return response(null);
@@ -113,6 +120,27 @@ const fetch = async (url, init = {}) => {
   await tick();
   assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
   assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);
+  assert.equal(nodes.get('#preference-content').hidden, false);
+  assert.match(nodes.get('#preference-status').textContent, /Reference: Citrus Switch/);
+  assert.match(nodes.get('#preference-links').children[0].textContent, /Rain Garden.*33% note similarity.*bergamot/);
+  assert.equal(nodes.get('#preference-map').children.length, 8);
+  secondSaved = true;
+  save.listeners.click();
+  await tick();
+  assert.equal(nodes.get('#preference-reference').children.length, 2);
+  nodes.get('#preference-reference').value = rain.id;
+  nodes.get('#preference-reference').listeners.change();
+  assert.match(nodes.get('#preference-status').textContent, /Reference: Rain Garden/);
+  assert.match(nodes.get('#preference-links').children[0].textContent, /Citrus Switch.*Saved/);
+  failGraph = true;
+  save.listeners.click();
+  await tick();
+  assert.equal(nodes.get('#preference-content').hidden, true);
+  assert.match(nodes.get('#preference-status').textContent, /Could not load/);
+  failGraph = false;
+  save.listeners.click();
+  await tick();
+  assert.equal(nodes.get('#preference-content').hidden, false);
   cards[1].children[5].listeners.click();
   await tick();
   assert.match(nodes.get('#prices-status').textContent, /Rain Garden · Demo quote \$48\.00/);
@@ -147,6 +175,8 @@ const fetch = async (url, init = {}) => {
   nodes.get('#collection').children[0].children[1].listeners.click();
   await tick();
   assert.equal(nodes.get('#recommendations').children.length, 0);
+  assert.equal(nodes.get('#preference-content').hidden, true);
+  assert.equal(nodes.get('#preference-map').children.length, 0);
   nodes.get('#note').value = 'bergamot';
   nodes.get('#brand').value = 'Example Atelier';
   nodes.get('#catalog-search').listeners.submit({ preventDefault() {} });

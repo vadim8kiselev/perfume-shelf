@@ -26,6 +26,12 @@ const sessionStatus = document.querySelector('#session-status');
 const loginLink = document.querySelector('#login-link');
 const logoutForm = document.querySelector('#logout-form');
 const logoutCsrf = document.querySelector('#logout-csrf');
+const preferenceStatus = document.querySelector('#preference-status');
+const preferenceContent = document.querySelector('#preference-content');
+const preferenceReference = document.querySelector('#preference-reference');
+const preferenceMap = document.querySelector('#preference-map');
+const preferenceLinks = document.querySelector('#preference-links');
+let preferenceGraph = null;
 
 function apiWrite(url, init) {
   if (!personalAllowed) throw Error('Sign in required');
@@ -59,10 +65,11 @@ async function initializeSession() {
       ? (personalAllowed ? 'Signed in' : 'Sign in to save your collection and place demo orders.')
       : 'Anonymous demo session';
     if (personalAllowed) {
-      await Promise.all([refreshOrders(), refreshCollection().then(refreshRecommendations)]);
+      await Promise.all([refreshOrders(), refreshCollection().then(() => Promise.all([refreshRecommendations(), refreshPreferenceGraph()]))]);
     } else {
       collectionStatus.textContent = 'Sign in to view your collection.';
       recommendationStatus.textContent = 'Sign in to view recommendations.';
+      preferenceStatus.textContent = 'Sign in to view your preference map.';
       ordersStatus.textContent = 'Sign in to view your orders.';
     }
   } catch (error) {
@@ -205,6 +212,87 @@ async function submitOrder() {
   }
 }
 
+function svgElement(name, attributes, content) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+
+function renderPreferenceGraph() {
+  preferenceMap.replaceChildren();
+  preferenceLinks.replaceChildren();
+  const reference = preferenceGraph?.nodes.find(node => node.id === preferenceReference.value && node.owned);
+  if (!reference) return;
+  const byId = new Map(preferenceGraph.nodes.map(node => [node.id, node]));
+  const links = preferenceGraph.links.filter(link => link.source === reference.id || link.target === reference.id)
+    .map(link => ({ ...link, node: byId.get(link.source === reference.id ? link.target : link.source) }))
+    .filter(link => link.node)
+    .sort((a, b) => b.similarity - a.similarity || a.node.name.localeCompare(b.node.name));
+  const center = 160;
+  for (const radius of [45, 90, 135]) {
+    preferenceMap.append(svgElement('circle', { cx: center, cy: center, r: radius, class: 'ring' }));
+  }
+  const points = links.map((link, index) => {
+    const angle = -Math.PI / 2 + 2 * Math.PI * index / links.length;
+    const radius = 45 + 90 * (1 - link.similarity);
+    return { link, x: center + radius * Math.cos(angle), y: center + radius * Math.sin(angle), number: index + 1 };
+  });
+  for (const { x, y } of points) {
+    preferenceMap.append(svgElement('line', { x1: center, y1: center, x2: x, y2: y, class: 'link' }));
+  }
+  preferenceMap.append(svgElement('circle', { cx: center, cy: center, r: 16, class: 'owned' }),
+    svgElement('text', { x: center, y: center }, 'Ref'));
+  for (const { link, x, y, number } of points) {
+    const marker = svgElement('circle', { cx: x, cy: y, r: 13, class: link.node.owned ? 'owned' : 'candidate' });
+    marker.append(svgElement('title', {}, link.node.name + ' · ' + Math.round(link.similarity * 100) + '%'));
+    preferenceMap.append(marker, svgElement('text', { x, y }, String(number)));
+    const item = document.createElement('li');
+    item.textContent = link.node.name + ' · ' + link.node.brand + ' · ' +
+      (link.node.owned ? 'Saved' : 'Candidate') + ' · ' + Math.round(link.similarity * 100) +
+      '% note similarity · Shared: ' + (link.sharedNotes.join(', ') || 'none') +
+      (link.sameBrand ? ' · Same brand' : '');
+    preferenceLinks.append(item);
+  }
+  preferenceMap.setAttribute('aria-label', 'Similarity to ' + reference.name + '. Comparison details follow.');
+  preferenceStatus.textContent = 'Reference: ' + reference.name + ' · ' + links.length + ' comparisons';
+}
+
+async function refreshPreferenceGraph() {
+  if (!personalAllowed) return;
+  preferenceStatus.textContent = 'Loading preference map…';
+  try {
+    const response = await fetch('/api/preference-graph', { cache: 'no-store' });
+    if (!response.ok) throw Error('Preference map request failed');
+    preferenceGraph = await response.json();
+    const previous = preferenceReference.value;
+    const owned = preferenceGraph.nodes.filter(node => node.owned);
+    preferenceReference.replaceChildren();
+    if (!owned.length) {
+      preferenceContent.hidden = true;
+      preferenceMap.replaceChildren();
+      preferenceLinks.replaceChildren();
+      preferenceStatus.textContent = 'Save a fragrance to build your preference map.';
+      return;
+    }
+    for (const node of owned) {
+      const option = document.createElement('option');
+      option.value = node.id;
+      option.textContent = node.name + ' · ' + node.brand;
+      preferenceReference.append(option);
+    }
+    preferenceReference.value = owned.some(node => node.id === previous) ? previous : owned[0].id;
+    preferenceContent.hidden = false;
+    renderPreferenceGraph();
+  } catch (error) {
+    preferenceGraph = null;
+    preferenceContent.hidden = true;
+    preferenceMap.replaceChildren();
+    preferenceLinks.replaceChildren();
+    preferenceStatus.textContent = 'Could not load preference map.';
+  }
+}
+
 async function refreshRecommendations() {
   try {
     const response = await fetch('/api/recommendations');
@@ -265,7 +353,7 @@ async function changeCollection(method, id) {
     const response = await apiWrite('/api/collection/' + encodeURIComponent(id), { method });
     if (!response.ok) throw Error('Collection update failed');
     await refreshCollection();
-    await refreshRecommendations();
+    await Promise.all([refreshRecommendations(), refreshPreferenceGraph()]);
   } catch (error) {
     collectionStatus.textContent = 'Could not update your collection. Please try again.';
   } finally {
@@ -303,6 +391,7 @@ async function browse(query, brandQuery = '') {
 }
 form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value); });
 form.addEventListener('reset', () => browse(''));
+preferenceReference.addEventListener('change', renderPreferenceGraph);
 placeOrder.addEventListener('click', submitOrder);
 refreshOrdersButton.addEventListener('click', refreshOrders);
 browse('');

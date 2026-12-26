@@ -9,6 +9,13 @@ article { padding: .5rem 1rem; margin: 1rem 0; border: 1px solid #d5c8d9; border
 input, button { font: inherit; padding: .4rem; }
 button { margin: .2rem; }
 button:disabled { opacity: .55; }
+#preference-map { display: block; width: 100%; max-width: 30rem; margin: auto; background: white; border: 1px solid #d5c8d9; border-radius: .6rem; }
+#preference-map .ring { fill: none; stroke: #d5c8d9; stroke-dasharray: 4 4; }
+#preference-map .link { stroke: #a98da9; stroke-width: 1.2; }
+#preference-map .owned { fill: #5b3363; }
+#preference-map .candidate { fill: #286b6a; }
+#preference-map text { fill: white; font: bold 11px system-ui; text-anchor: middle; dominant-baseline: central; }
+#preference-reference { font: inherit; max-width: 100%; }
 #quote-panel { padding: 1rem; border: 1px solid #d5c8d9; border-radius: .6rem; }
 </style>
 <h1>Perfume Shelf</h1>
@@ -38,6 +45,18 @@ button:disabled { opacity: .55; }
   <h2 id="recommendation-heading">Recommendations</h2>
   <p id="recommendation-status" role="status"></p>
   <ul id="recommendations"></ul>
+</section>
+<section aria-labelledby="preference-heading">
+  <h2 id="preference-heading">Preference map</h2>
+  <p>Fragrances closer to the center share more notes with the selected saved fragrance.
+    Purple markers are saved; teal markers are candidates. Numbers match the comparison list.</p>
+  <p id="preference-status" role="status"></p>
+  <div id="preference-content" hidden>
+    <label for="preference-reference">Reference fragrance</label>
+    <select id="preference-reference"></select>
+    <svg id="preference-map" viewBox="0 0 320 320" role="img" aria-label="Note similarity map"></svg>
+    <ol id="preference-links"></ol>
+  </div>
 </section>
 <section aria-labelledby="prices-heading">
   <h2 id="prices-heading">Market prices</h2>
