@@ -316,3 +316,10 @@ The Compose configuration has been validated with the Compose CLI. Image
 build and the full container-runtime launch remain to be checked in a
 Docker-enabled environment; the JVM services have separate real-process
 smoke tests.
+
+## Kubernetes
+
+See [the Kubernetes demo](k8s/README.md) for deployment manifests, native
+Service discovery, health probes, local isolated databases and the future
+AWS/EKS mapping. The manifests are schema-validated; live cluster rollout
+and paid cloud provisioning are not verified or performed.
