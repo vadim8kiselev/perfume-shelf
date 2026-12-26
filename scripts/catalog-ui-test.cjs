@@ -13,7 +13,7 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  'form', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
+  '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
   '#recommendations', '#recommendation-status', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
@@ -23,6 +23,9 @@ const rain = { id: 'rain-garden', name: 'Rain Garden', brand: 'Fictional Studio'
 const quote = { id: 'q-1', seller: 'Demo', amountCents: 4800, currency: 'USD' };
 const order = { id: 'o-1', quoteId: quote.id, amountCents: 4800, currency: 'USD' };
 const pending = [];
+const mode = process.argv[2] || 'demo';
+const oidc = mode !== 'demo';
+const signedIn = mode === 'signed-in';
 let saved = false;
 let orderRequests = 0;
 let storedOrder = false;
@@ -42,6 +45,9 @@ const document = {
 };
 const fetch = async (url, init = {}) => {
   pending.push([url, init.method]);
+  if (url === '/api/session') return response({ loginRequired: oidc, signedIn, csrfHeader: oidc ? 'X-CSRF-TOKEN' : null,
+    csrfParameter: oidc ? '_csrf' : null, csrfToken: oidc ? 'mock-csrf' : null });
+  if (signedIn && init.method) assert.equal(init.headers['X-CSRF-TOKEN'], 'mock-csrf');
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
   if (url === '/api/collection') return response(saved ? [citrus] : []);
   if (url === '/api/recommendations') return response(saved
@@ -81,7 +87,25 @@ const fetch = async (url, init = {}) => {
   const getQuote = cards[1].children[4];
   const place = nodes.get('#place-order');
   const status = nodes.get('#quote-status');
+  if (mode === 'signed-out') {
+    assert.equal(save.disabled, true);
+    assert.equal(getQuote.disabled, true);
+    assert.equal(nodes.get('#login-link').hidden, false);
+    assert.equal(nodes.get('#logout-form').hidden, true);
+    save.listeners.click();
+    getQuote.listeners.click();
+    await tick();
+    assert.equal(pending.some(([url]) => url !== '/api/session' && !url.startsWith('/api/perfumes?')), false);
+    console.log('Signed-out catalog is read-only');
+    return;
+  }
   assert.equal(save.disabled, false);
+  if (signedIn) {
+    assert.equal(nodes.get('#login-link').hidden, true);
+    assert.equal(nodes.get('#logout-form').hidden, false);
+    assert.equal(nodes.get('#logout-csrf').value, 'mock-csrf');
+    assert.equal(nodes.get('#logout-csrf').name, '_csrf');
+  }
   assert.equal(place.disabled, true);
   assert.match(nodes.get('#orders-status').textContent, /No demo orders/);
   save.listeners.click();
@@ -125,10 +149,10 @@ const fetch = async (url, init = {}) => {
   assert.equal(nodes.get('#recommendations').children.length, 0);
   nodes.get('#note').value = 'bergamot';
   nodes.get('#brand').value = 'Example Atelier';
-  nodes.get('form').listeners.submit({ preventDefault() {} });
+  nodes.get('#catalog-search').listeners.submit({ preventDefault() {} });
   await tick();
   assert.ok(pending.some(([url]) => url.includes('note=bergamot&brand=Example+Atelier')));
-  nodes.get('form').listeners.reset();
+  nodes.get('#catalog-search').listeners.reset();
   await tick();
   assert.ok(pending.some(([url]) => url.includes('note=&brand=')));
   console.log('Collection, recommendation, quote and lost-response retry UI logic passed');

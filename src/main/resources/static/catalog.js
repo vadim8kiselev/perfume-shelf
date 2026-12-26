@@ -1,4 +1,4 @@
-const form = document.querySelector('form');
+const form = document.querySelector('#catalog-search');
 const results = document.querySelector('#results');
 const status = document.querySelector('#status');
 const note = document.querySelector('#note');
@@ -20,12 +20,65 @@ let ordersRequest = 0;
 const prices = document.querySelector('#prices');
 const pricesStatus = document.querySelector('#prices-status');
 let priceRequest = 0;
+let session = null;
+let personalAllowed = false;
+const sessionStatus = document.querySelector('#session-status');
+const loginLink = document.querySelector('#login-link');
+const logoutForm = document.querySelector('#logout-form');
+const logoutCsrf = document.querySelector('#logout-csrf');
+
+function apiWrite(url, init) {
+  if (!personalAllowed) throw Error('Sign in required');
+  const headers = { ...init.headers };
+  if (session.csrfHeader && session.csrfToken) headers[session.csrfHeader] = session.csrfToken;
+  return fetch(url, { ...init, headers }).then(response => {
+    if (response.status === 401 || response.status === 403) {
+      personalAllowed = false;
+      activeQuote = null;
+      sessionStatus.textContent = 'Session expired or request rejected. Reload to continue.';
+      synchronizeButtons();
+    }
+    return response;
+  });
+}
+
+async function initializeSession() {
+  try {
+    const response = await fetch('/api/session', { cache: 'no-store' });
+    if (!response.ok) throw Error('Session unavailable');
+    session = await response.json();
+    personalAllowed = session.loginRequired === false || (session.signedIn === true
+      && !!session.csrfHeader && !!session.csrfToken && !!session.csrfParameter);
+    loginLink.hidden = !session.loginRequired || session.signedIn;
+    logoutForm.hidden = !(session.loginRequired && session.signedIn && personalAllowed);
+    if (!logoutForm.hidden) {
+      logoutCsrf.name = session.csrfParameter;
+      logoutCsrf.value = session.csrfToken;
+    }
+    sessionStatus.textContent = session.loginRequired
+      ? (personalAllowed ? 'Signed in' : 'Sign in to save your collection and place demo orders.')
+      : 'Anonymous demo session';
+    if (personalAllowed) {
+      await Promise.all([refreshOrders(), refreshCollection().then(refreshRecommendations)]);
+    } else {
+      collectionStatus.textContent = 'Sign in to view your collection.';
+      recommendationStatus.textContent = 'Sign in to view recommendations.';
+      ordersStatus.textContent = 'Sign in to view your orders.';
+    }
+  } catch (error) {
+    if (!session) personalAllowed = false;
+    sessionStatus.textContent = 'Could not load session. Reload to continue.';
+  } finally {
+    setCollectionBusy(false);
+    refreshOrdersButton.disabled = !personalAllowed;
+  }
+}
 
 function synchronizeButtons() {
   for (const button of document.querySelectorAll('[data-collection-action], [data-quote-action]')) {
-    button.disabled = changingCollection || checkoutBusy;
+    button.disabled = !personalAllowed || changingCollection || checkoutBusy;
   }
-  placeOrder.disabled = changingCollection || checkoutBusy || !activeQuote;
+  placeOrder.disabled = !personalAllowed || changingCollection || checkoutBusy || !activeQuote;
 }
 
 function money(amountCents, currency) {
@@ -77,19 +130,19 @@ function quoteButton(item) {
   button.textContent = 'Get demo quote';
   button.setAttribute('aria-label', 'Get demo quote for ' + item.name);
   button.dataset.quoteAction = '';
-  button.disabled = changingCollection || checkoutBusy;
+  button.disabled = !personalAllowed || changingCollection || checkoutBusy;
   button.addEventListener('click', () => getQuote(item));
   return button;
 }
 
 async function getQuote(item) {
-  if (changingCollection || checkoutBusy) return;
+  if (!personalAllowed || changingCollection || checkoutBusy) return;
   checkoutBusy = true;
   activeQuote = null;
   synchronizeButtons();
   quoteStatus.textContent = 'Loading quote…';
   try {
-    const response = await fetch('/api/quotes', {
+    const response = await apiWrite('/api/quotes', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ perfumeId: item.id })
     });
@@ -106,6 +159,7 @@ async function getQuote(item) {
 }
 
 async function refreshOrders() {
+  if (!personalAllowed) return;
   const request = ++ordersRequest;
   ordersStatus.textContent = 'Loading orders…';
   try {
@@ -127,12 +181,12 @@ async function refreshOrders() {
 }
 
 async function submitOrder() {
-  if (changingCollection || checkoutBusy || !activeQuote) return;
+  if (!personalAllowed || changingCollection || checkoutBusy || !activeQuote) return;
   checkoutBusy = true;
   synchronizeButtons();
   quoteStatus.textContent = 'Placing demo order…';
   try {
-    const response = await fetch('/api/demo-orders', {
+    const response = await apiWrite('/api/demo-orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'quote-' + activeQuote.id },
       body: JSON.stringify({ quoteId: activeQuote.id })
@@ -178,7 +232,7 @@ function collectionButton(label, method, item) {
   button.textContent = label;
   button.setAttribute('aria-label', label + ' ' + item.name);
   button.dataset.collectionAction = '';
-  button.disabled = changingCollection || checkoutBusy;
+  button.disabled = !personalAllowed || changingCollection || checkoutBusy;
   button.addEventListener('click', () => changeCollection(method, item.id));
   return button;
 }
@@ -204,11 +258,11 @@ async function refreshCollection() {
 }
 
 async function changeCollection(method, id) {
-  if (changingCollection || checkoutBusy) return;
+  if (!personalAllowed || changingCollection || checkoutBusy) return;
   setCollectionBusy(true);
   collectionStatus.textContent = 'Updating collection…';
   try {
-    const response = await fetch('/api/collection/' + encodeURIComponent(id), { method });
+    const response = await apiWrite('/api/collection/' + encodeURIComponent(id), { method });
     if (!response.ok) throw Error('Collection update failed');
     await refreshCollection();
     await refreshRecommendations();
@@ -251,9 +305,5 @@ form.addEventListener('submit', event => { event.preventDefault(); browse(note.v
 form.addEventListener('reset', () => browse(''));
 placeOrder.addEventListener('click', submitOrder);
 refreshOrdersButton.addEventListener('click', refreshOrders);
-refreshOrders();
 browse('');
-refreshCollection()
-  .then(refreshRecommendations)
-  .catch(() => { collectionStatus.textContent = 'Could not load your collection.'; })
-  .finally(() => setCollectionBusy(false));
+initializeSession();

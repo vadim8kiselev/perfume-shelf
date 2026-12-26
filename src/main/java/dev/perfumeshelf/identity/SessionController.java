@@ -21,8 +21,9 @@ class SessionController {
         boolean signedIn = auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof OidcUser;
         var csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Session(oidc, signedIn,
-            csrf == null ? null : csrf.getHeaderName(), csrf == null ? null : csrf.getToken()));
+            csrf == null ? null : csrf.getHeaderName(), csrf == null ? null : csrf.getParameterName(),
+            csrf == null ? null : csrf.getToken()));
     }
 
-    record Session(boolean loginRequired, boolean signedIn, String csrfHeader, String csrfToken) {}
+    record Session(boolean loginRequired, boolean signedIn, String csrfHeader, String csrfParameter, String csrfToken) {}
 }

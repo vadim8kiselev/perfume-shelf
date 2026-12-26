@@ -185,8 +185,14 @@ The catalog and current offer prices remain public.
 Register the redirect URI `http://localhost:8080/login/oauth2/code/shelf` for
 local use, then open `/oauth2/authorization/shelf`. Never commit credentials.
 For API writes send the CSRF header and token from `GET /api/session`; the
-OIDC profile requires CSRF protection. Browser login controls are a separate
-follow-up. Tests use simulated OIDC principals and a disposable PostgreSQL
+OIDC profile requires CSRF protection. The browser shows sign-in and sign-out controls, retrieves
+the CSRF token and disables personal actions while signed out. Tests use simulated OIDC principals and a disposable PostgreSQL
 database; no external authorization provider is contacted.
+
+The UI test can exercise anonymous, signed-in and signed-out mock states:
+
+    node scripts/catalog-ui-test.cjs
+    node scripts/catalog-ui-test.cjs signed-in
+    node scripts/catalog-ui-test.cjs signed-out
 
     OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test mvn -Dtest=OidcAccountIntegrationTest test

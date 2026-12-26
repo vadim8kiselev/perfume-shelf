@@ -45,7 +45,8 @@ class OidcAccountIntegrationTest {
         mvc.perform(get("/api/perfumes")).andExpect(status().isOk());
         mvc.perform(get("/api/collection")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/session")).andExpect(status().isOk())
-            .andExpect(jsonPath("$.loginRequired").value(true)).andExpect(jsonPath("$.csrfToken").isString());
+            .andExpect(jsonPath("$.loginRequired").value(true)).andExpect(jsonPath("$.csrfToken").isString())
+            .andExpect(jsonPath("$.csrfParameter").value("_csrf"));
         mvc.perform(put("/api/collection/citrus-switch").with(user(alice))).andExpect(status().isForbidden());
         mvc.perform(put("/api/collection/citrus-switch").with(user(alice)).with(csrf()))
             .andExpect(status().isNoContent());
@@ -55,6 +56,9 @@ class OidcAccountIntegrationTest {
             .andExpect(content().json("[]"));
         mvc.perform(delete("/api/collection/citrus-switch").with(user(alice)).with(csrf()))
             .andExpect(status().isNoContent());
+        mvc.perform(post("/logout").with(user(alice))).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(user(alice)).with(csrf())).andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/"));
     }
 
     @Test void resolvesConcurrentLoginAndSeparatesIssuers() throws Exception {
