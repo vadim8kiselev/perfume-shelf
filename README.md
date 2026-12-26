@@ -170,3 +170,23 @@ and unavailable-index handling. Live-server acceptance remains pending: the
 Elasticsearch distribution could not attach its entitlement agent in the
 restricted development environment. The integration test is provided for a
 supported local runtime; the stub is not a substitute for that test.
+
+## OIDC accounts (optional)
+
+The default offline mode still uses fictional anonymous session data. The
+`oidc` profile requires a configured OpenID Connect provider for personal
+collection, recommendations, quotes and orders. Accounts resolve to stable
+PostgreSQL IDs using verified issuer and subject, not email or client input.
+Anonymous and authenticated collections are separate; no automatic migration.
+The catalog and current offer prices remain public.
+
+    OIDC_ISSUER=https://your-provider.example OIDC_CLIENT_ID=... OIDC_CLIENT_SECRET=... SPRING_PROFILES_ACTIVE=oidc mvn spring-boot:run
+
+Register the redirect URI `http://localhost:8080/login/oauth2/code/shelf` for
+local use, then open `/oauth2/authorization/shelf`. Never commit credentials.
+For API writes send the CSRF header and token from `GET /api/session`; the
+OIDC profile requires CSRF protection. Browser login controls are a separate
+follow-up. Tests use simulated OIDC principals and a disposable PostgreSQL
+database; no external authorization provider is contacted.
+
+    OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test mvn -Dtest=OidcAccountIntegrationTest test

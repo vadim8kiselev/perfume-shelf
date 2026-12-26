@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.context.annotation.Import(dev.perfumeshelf.identity.DemoSecurity.class)
 @WebMvcTest(QuoteController.class)
 class QuoteControllerTest {
     @Autowired MockMvc mvc;

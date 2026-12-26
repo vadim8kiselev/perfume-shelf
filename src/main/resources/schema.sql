@@ -81,3 +81,10 @@ create table if not exists received_order_event (
     currency text not null check (currency = 'USD'),
     received_at timestamptz not null default current_timestamp
 );
+
+create table if not exists shelf_account (
+    id uuid primary key,
+    issuer text not null,
+    subject text not null,
+    unique (issuer, subject)
+);
