@@ -210,3 +210,21 @@ PostgreSQL connection and application readiness state. The optional Redis
 and Elasticsearch paths degrade to the database, so they are not readiness
 dependencies. Responses expose status without component or configuration
 details. The probes also work without login in the OIDC profile.
+
+## Independent catalog service
+
+The catalog read API can now be packaged separately from the application.
+It compiles the same bounded catalog package and fixture SQL without including
+accounts, quotes, collections or order code. Use a **separate** local
+PostgreSQL database (for example, `perfume_catalog`), not the app database.
+
+    mvn -f services/catalog-service/pom.xml package
+    CATALOG_DATABASE_URL=jdbc:postgresql://localhost:5432/perfume_catalog java -jar services/catalog-service/target/catalog-service-0.1.0-SNAPSHOT.jar
+    python3 scripts/catalog-service-smoke.py
+
+The service listens on port 8081 by default, exposes the existing
+`/api/perfumes` contract and supports the same optional search/cache profiles.
+The original app retains its catalog endpoint and local reference rows for
+orders and collections while the read API is extracted. Both use shared
+fictional fixture SQL; live cross-service catalog synchronization is not
+implemented yet. This is a standalone packaging step toward the gateway.
