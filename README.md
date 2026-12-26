@@ -285,3 +285,34 @@ retried by the gateway.
 
 The test runs the packaged gateway against a local HTTP upstream, verifies
 the open circuit stops forwarding requests, then verifies recovery.
+
+## Container demo
+
+The original `compose.yaml` is still available for starting only the
+development database and optional infrastructure. To build the three
+application images and start the complete anonymous demo with two separate
+PostgreSQL databases:
+
+    docker compose -f compose.demo.yaml up -d --build --wait
+    python3 scripts/gateway-smoke.py
+
+The gateway is exposed only on loopback at `http://localhost:8088`.
+Databases and application internals have no published host ports. To add
+the local Kafka broker, Redis cache, and Elasticsearch index:
+
+    docker compose -f compose.demo.yaml -f compose.demo-infra.yaml up -d --build --wait
+    python3 scripts/gateway-smoke.py
+
+The infrastructure overlay is a local-only demonstration using fictional
+data; Elasticsearch and Kafka are not secured for production traffic.
+The images run the Java application as a non-root user and expose health
+probes. OIDC and Eureka remain optional profiles for separate local tests.
+
+    python3 scripts/compose-config-test.py
+    docker compose -f compose.demo.yaml -f compose.demo-infra.yaml config --quiet
+    docker compose -f compose.demo.yaml -f compose.demo-infra.yaml down
+
+The Compose configuration has been validated with the Compose CLI. Image
+build and the full container-runtime launch remain to be checked in a
+Docker-enabled environment; the JVM services have separate real-process
+smoke tests.

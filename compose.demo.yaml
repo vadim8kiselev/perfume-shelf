@@ -1,0 +1,77 @@
+# Fictional local-only data; no external host ports except the gateway.
+services:
+  core-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: perfume
+      POSTGRES_USER: perfume
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - core-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "perfume", "-d", "perfume"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  catalog-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: perfume_catalog
+      POSTGRES_USER: perfume
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "perfume", "-d", "perfume_catalog"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  core:
+    image: perfume-shelf:demo
+    build:
+      context: .
+      args:
+        APP_PATH: .
+    environment:
+      DATABASE_URL: jdbc:postgresql://core-db:5432/perfume
+      DATABASE_USER: perfume
+      DATABASE_PASSWORD: local-demo-only
+      HEALTH_PORT: "8080"
+    depends_on:
+      core-db:
+        condition: service_healthy
+  catalog:
+    image: perfume-catalog:demo
+    build:
+      context: .
+      args:
+        APP_PATH: services/catalog-service
+    environment:
+      CATALOG_DATABASE_URL: jdbc:postgresql://catalog-db:5432/perfume_catalog
+      DATABASE_USER: perfume
+      DATABASE_PASSWORD: local-demo-only
+      HEALTH_PORT: "8081"
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+  gateway:
+    image: perfume-gateway:demo
+    build:
+      context: .
+      args:
+        APP_PATH: services/gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: static-discovery
+      CATALOG_SERVICE_URL: http://catalog:8081
+      SHELF_SERVICE_URL: http://core:8080
+      HEALTH_PORT: "8088"
+    depends_on:
+      core:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:8088"
+volumes:
+  core-data:
+  catalog-data:

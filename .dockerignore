@@ -1,0 +1,9 @@
+**
+!pom.xml
+!src/
+!src/**
+!services/
+!services/**
+**/target/
+**/.env
+**/.git/
