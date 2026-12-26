@@ -228,3 +228,26 @@ The original app retains its catalog endpoint and local reference rows for
 orders and collections while the read API is extracted. Both use shared
 fictional fixture SQL; live cross-service catalog synchronization is not
 implemented yet. This is a standalone packaging step toward the gateway.
+
+## Gateway and load balancing
+
+The independent Spring Cloud Gateway uses a load-balanced catalog route
+(`lb://catalog-service`) and forwards strictly listed shelf routes to the
+core application. Start both applications using separate databases, then:
+
+    mvn -f services/gateway/pom.xml package
+    java -jar services/gateway/target/shelf-gateway-0.1.0-SNAPSHOT.jar
+    python3 scripts/gateway-smoke.py
+
+Open `http://localhost:8088` for the anonymous demo. The gateway uses Spring
+Cloud LoadBalancer with local static discovery; additional instances can be
+added with the command-line property
+`--spring.cloud.discovery.client.simple.instances.catalog-service[1].uri=http://127.0.0.1:8082`. The gateway does not expose arbitrary
+service paths or Actuator administration. The smoke test covers the public
+catalog, same-origin session cookies, collection and idempotent order.
+OIDC through a reverse proxy still needs a trusted forwarding configuration
+and an actual provider acceptance test.
+
+To verify load balancing against two deterministic local HTTP stubs:
+
+    python3 scripts/gateway-loadbalancer-test.py
