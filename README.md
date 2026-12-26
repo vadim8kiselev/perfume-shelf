@@ -251,3 +251,24 @@ and an actual provider acceptance test.
 To verify load balancing against two deterministic local HTTP stubs:
 
     python3 scripts/gateway-loadbalancer-test.py
+
+## Netflix Eureka (optional local profile)
+
+Static discovery is the gateway default. For a local, registry-based demo,
+build and run the standalone Netflix Eureka server:
+
+    mvn -f services/discovery-server/pom.xml package
+    java -jar services/discovery-server/target/discovery-server-0.1.0-SNAPSHOT.jar
+
+Start the catalog and gateway with `SPRING_PROFILES_ACTIVE=eureka` (rebuild
+their jars first). In this profile the gateway does not use the static
+catalog address. The catalog registers under `catalog-service`, and the
+gateway resolves the available instances via Eureka and Spring Cloud
+LoadBalancer. The core app URL remains explicitly configured.
+
+    python3 scripts/eureka-smoke.py
+
+The registry binds to loopback by default and is intended only for a local
+demo; do not expose it publicly without authentication and transport security.
+Allow time for registration and registry refresh. In Kubernetes, use native
+Service discovery instead of running Eureka.
