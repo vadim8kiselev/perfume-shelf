@@ -46,13 +46,32 @@ an empty collection returns no graph. This endpoint is private to the current
 session or signed-in account. The browser map lets you choose any displayed
 saved fragrance as the reference and shows closer notes nearer to the center.
 
+## Import synthetic seller prices
+
+Import a local version-1 USD fixture into the shelf database without starting
+an HTTP server or contacting sellers:
+
+    mvn package
+    java -jar target/perfume-shelf-0.1.0-SNAPSHOT.jar --spring.profiles.active=price-import --shelf.price-import.file=fixtures/price-observations.json
+
+The importer accepts at most 1,000 observations (1 MiB). An identical
+fragrance/seller/timestamp observation is a no-op; conflicting values or an
+unknown fragrance reject the whole batch. Each seller's newest observation
+competes for the lowest demo selling price; stale data does not replace newer
+prices. Existing quotes and orders keep their accepted price. Data remains
+fictional; no real sellers are contacted.
+
+With a fresh disposable local PostgreSQL database running, set `DATABASE_URL`
+and run `python3 scripts/price-import-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`
+to verify the CLI and its effect on the HTTP API.
+
 ## Synthetic quotes and orders
 
 Inspect the current fictional cost, market price and proposed selling price at
 `GET /api/offers/{perfumeId}`. The price can change before creating a quote.
 `GET /api/offers/{perfumeId}/history?limit=20` returns up to 100 fictional
 seller observations, newest first. These dated samples are synthetic fixtures
-for comparing prices; live ingestion is not implemented. Choose **Compare prices**
+for comparing prices; real seller ingestion is not implemented. Choose **Compare prices**
 on a catalog card to view the current fixture price and its historical observations.
 
 Use **Get demo quote** on a fragrance, then **Place demo order** to confirm.

@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class PerfumeShelf {
     public static void main(String[] args) {
-        SpringApplication.run(PerfumeShelf.class, args);
+        var context = SpringApplication.run(PerfumeShelf.class, args);
+        if (context.getEnvironment().matchesProfiles("price-import")) context.close();
     }
 }
