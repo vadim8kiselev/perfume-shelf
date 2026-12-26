@@ -272,3 +272,16 @@ The registry binds to loopback by default and is intended only for a local
 demo; do not expose it publicly without authentication and transport security.
 Allow time for registration and registry refresh. In Kubernetes, use native
 Service discovery instead of running Eureka.
+
+## Catalog circuit breaker
+
+Gateway applies Resilience4j to the read-only catalog route. Repeated
+upstream failures and timeouts open the circuit; after the wait window,
+half-open probes allow recovery. A failure returns 503 with Retry-After,
+not a misleading successful empty search. Order writes are not automatically
+retried by the gateway.
+
+    python3 scripts/gateway-circuit-test.py
+
+The test runs the packaged gateway against a local HTTP upstream, verifies
+the open circuit stops forwarding requests, then verifies recovery.
