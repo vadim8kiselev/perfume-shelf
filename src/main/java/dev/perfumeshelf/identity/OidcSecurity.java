@@ -24,7 +24,8 @@ class OidcSecurity {
     SecurityFilterChain signedInDemo(HttpSecurity http, Accounts accounts) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/index.html", "/catalog.js", "/error", "/api/perfumes",
-                    "/api/offers/**", "/api/session", "/oauth2/**", "/login/**").permitAll()
+                    "/api/offers/**", "/api/session", "/oauth2/**", "/login/**",
+                    "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")))

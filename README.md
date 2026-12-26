@@ -196,3 +196,17 @@ The UI test can exercise anonymous, signed-in and signed-out mock states:
     node scripts/catalog-ui-test.cjs signed-out
 
     OUTBOX_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_test mvn -Dtest=OidcAccountIntegrationTest test
+
+## Health probes
+
+Spring Boot Actuator exposes only health. Kubernetes and local deployment
+checks can use:
+
+    curl http://localhost:8080/actuator/health/liveness
+    curl http://localhost:8080/actuator/health/readiness
+
+Liveness reflects application state; readiness includes the required
+PostgreSQL connection and application readiness state. The optional Redis
+and Elasticsearch paths degrade to the database, so they are not readiness
+dependencies. Responses expose status without component or configuration
+details. The probes also work without login in the OIDC profile.

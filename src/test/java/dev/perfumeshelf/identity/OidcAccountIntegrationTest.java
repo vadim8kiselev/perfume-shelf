@@ -43,6 +43,8 @@ class OidcAccountIntegrationTest {
         var alice = UUID.randomUUID().toString();
         var bob = UUID.randomUUID().toString();
         mvc.perform(get("/api/perfumes")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/api/collection")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/session")).andExpect(status().isOk())
             .andExpect(jsonPath("$.loginRequired").value(true)).andExpect(jsonPath("$.csrfToken").isString())
