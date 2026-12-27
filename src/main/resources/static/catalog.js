@@ -32,6 +32,43 @@ const preferenceReference = document.querySelector('#preference-reference');
 const preferenceMap = document.querySelector('#preference-map');
 const preferenceLinks = document.querySelector('#preference-links');
 let preferenceGraph = null;
+const barcodeForm = document.querySelector('#barcode-search');
+const barcodeInput = document.querySelector('#barcode');
+const barcodeStatus = document.querySelector('#barcode-status');
+const barcodeCandidate = document.querySelector('#barcode-candidate');
+let barcodeRequest = 0;
+
+function showBarcodeCandidate(item) {
+  barcodeCandidate.replaceChildren();
+  const label = document.createElement('p');
+  label.textContent = item.name + ' · ' + item.brand;
+  barcodeCandidate.append(label, collectionButton('Save to collection', 'PUT', item));
+  barcodeStatus.textContent = 'Found a demo match. Verify the fragrance before saving.';
+}
+
+async function findBarcode(code) {
+  const request = ++barcodeRequest;
+  barcodeCandidate.replaceChildren();
+  barcodeStatus.textContent = 'Looking up barcode…';
+  try {
+    const response = await fetch('/api/perfumes/barcode?' + new URLSearchParams({code}));
+    if (request !== barcodeRequest) return;
+    if (response.status === 404) {
+      barcodeStatus.textContent = 'No matching demo fragrance.';
+      return;
+    }
+    if (response.status === 400) {
+      barcodeStatus.textContent = 'Invalid barcode. Check the digits.';
+      return;
+    }
+    if (!response.ok) throw Error('Barcode request failed');
+    const item = await response.json();
+    if (request === barcodeRequest) showBarcodeCandidate(item);
+  } catch (error) {
+    if (request === barcodeRequest) barcodeStatus.textContent = 'Could not look up barcode.';
+  }
+}
+barcodeForm.addEventListener('submit', event => { event.preventDefault(); findBarcode(barcodeInput.value); });
 
 function apiWrite(url, init) {
   if (!personalAllowed) throw Error('Sign in required');

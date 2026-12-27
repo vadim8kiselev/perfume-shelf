@@ -8,3 +8,10 @@ insert into perfume_note (perfume_id, note) values
   ('quiet-library', 'cedar'), ('quiet-library', 'vanilla'),
   ('rain-garden', 'bergamot'), ('rain-garden', 'green tea')
 on conflict (perfume_id, note) do nothing;
+
+-- Fictional internal-circulation barcode fixtures, not a real product registry.
+insert into perfume_barcode(gtin, perfume_id) values
+    ('02000000000015', 'citrus-switch'),
+    ('02000000000022', 'quiet-library'),
+    ('02000000000039', 'rain-garden')
+on conflict (gtin) do nothing;

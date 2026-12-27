@@ -65,6 +65,15 @@ With a fresh disposable local PostgreSQL database running, set `DATABASE_URL`
 and run `python3 scripts/price-import-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`
 to verify the CLI and its effect on the HTTP API.
 
+## Add by barcode
+
+Try the fictional internal barcode `2000000000015` in the collection form.
+The catalog validates the check digit, normalizes GTIN-8/12/13/14 to 14 digits
+and displays a matching fictional fragrance. The candidate is not saved until
+you explicitly choose **Save to collection**. The API
+`GET /api/perfumes/barcode?code=2000000000015` also works through the gateway.
+No real barcode registry or real product mapping is included.
+
 ## Local Telegram checkout fixture
 
 This demo accepts a small subset of Telegram-shaped updates from a local

@@ -18,6 +18,14 @@ items = get("/api/perfumes?" + urlencode({"note": " BERGAMOT ", "brand": "exampl
 assert len(items) == 1 and items[0]["id"] == "citrus-switch"
 assert items[0]["notes"] == ["bergamot", "cedar"]
 assert get("/api/perfumes?note=unknown") == []
+assert get("/api/perfumes/barcode?code=2000000000015")["id"] == "citrus-switch"
+assert get("/api/perfumes/barcode?code=02000000000015")["id"] == "citrus-switch"
+for code, status in [("2000000000014", 400), ("2000000000107", 404)]:
+    try:
+        get("/api/perfumes/barcode?code=" + code)
+        raise AssertionError("Unknown or invalid barcode accepted")
+    except urllib.error.HTTPError as error:
+        assert error.code == status, (code, error.code)
 try:
     get("/api/collection")
     raise AssertionError("Catalog service exposes personal API")

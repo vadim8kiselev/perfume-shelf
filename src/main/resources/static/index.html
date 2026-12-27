@@ -38,6 +38,13 @@ button:disabled { opacity: .55; }
 <section aria-labelledby="shelf-heading">
   <h2 id="shelf-heading">My collection</h2>
   <p>Saved to your current demo session or signed-in account.</p>
+  <form id="barcode-search">
+    <label for="barcode">Find by barcode</label>
+    <input id="barcode" name="barcode" inputmode="numeric" maxlength="14" placeholder="2000000000015" required>
+    <button>Find fragrance</button>
+  </form>
+  <p id="barcode-status" role="status"></p>
+  <div id="barcode-candidate"></div>
   <p id="collection-status" role="status"></p>
   <ul id="collection"></ul>
 </section>

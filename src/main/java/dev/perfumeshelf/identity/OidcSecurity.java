@@ -23,7 +23,7 @@ class OidcSecurity {
     @Bean
     SecurityFilterChain signedInDemo(HttpSecurity http, Accounts accounts) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/catalog.js", "/error", "/api/perfumes",
+                .requestMatchers("/", "/index.html", "/catalog.js", "/error", "/api/perfumes", "/api/perfumes/barcode",
                     "/api/offers/**", "/api/session", "/oauth2/**", "/login/**",
                     "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .anyRequest().authenticated())

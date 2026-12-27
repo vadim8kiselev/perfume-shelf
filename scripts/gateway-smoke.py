@@ -21,6 +21,7 @@ assert call("/actuator/health/readiness")[1] == {"status": "UP"}
 assert b"Perfume Shelf" in call("/")[1]
 items = call("/api/perfumes?note=bergamot&brand=example%20atelier")[1]
 assert len(items) == 1 and items[0]["id"] == "citrus-switch"
+assert call("/api/perfumes/barcode?code=2000000000015")[1]["id"] == "citrus-switch"
 assert call("/api/collection")[1] == []
 assert call("/api/collection/citrus-switch", "PUT")[0] == 204
 assert call("/api/collection")[1][0]["id"] == "citrus-switch"

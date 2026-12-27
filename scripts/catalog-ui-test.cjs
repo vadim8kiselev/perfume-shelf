@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -51,6 +51,10 @@ const fetch = async (url, init = {}) => {
   if (url === '/api/session') return response({ loginRequired: oidc, signedIn, csrfHeader: oidc ? 'X-CSRF-TOKEN' : null,
     csrfParameter: oidc ? '_csrf' : null, csrfToken: oidc ? 'mock-csrf' : null });
   if (signedIn && init.method) assert.equal(init.headers['X-CSRF-TOKEN'], 'mock-csrf');
+  if (url.startsWith('/api/perfumes/barcode?')) {
+    if (url.endsWith('2000000000015')) return response({...citrus, barcode: '02000000000015'});
+    return {status: 404, ok: false};
+  }
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
   if (url === '/api/collection') return response(saved ? [citrus] : []);
   if (url === '/api/recommendations') return response(saved
@@ -113,6 +117,16 @@ const fetch = async (url, init = {}) => {
     assert.equal(nodes.get('#logout-csrf').value, 'mock-csrf');
     assert.equal(nodes.get('#logout-csrf').name, '_csrf');
   }
+  nodes.get('#barcode').value = '2000000000015';
+  nodes.get('#barcode-search').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.match(nodes.get('#barcode-candidate').children[0].textContent, /Citrus Switch/);
+  assert.equal(pending.filter(([,method]) => method === 'PUT').length, 0);
+  nodes.get('#barcode').value = '9999999999999';
+  nodes.get('#barcode-search').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.match(nodes.get('#barcode-status').textContent, /No matching/);
+  assert.equal(nodes.get('#barcode-candidate').children.length, 0);
   assert.equal(place.disabled, true);
   assert.match(nodes.get('#orders-status').textContent, /No demo orders/);
   save.listeners.click();
