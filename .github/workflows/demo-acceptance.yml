@@ -1,0 +1,59 @@
+name: Demo acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: perfume-shelf-acceptance
+      BASE_URL: http://127.0.0.1:8088
+    steps:
+      - name: Check out demo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate Compose and start base
+        id: base
+        run: |
+          python3 scripts/compose-config-test.py
+          docker compose -f compose.demo.yaml up -d --build --wait --wait-timeout 240
+      - name: Gateway HTTP smoke
+        if: steps.base.outcome == 'success'
+        run: python3 scripts/gateway-smoke.py "$BASE_URL"
+      - name: Install Chromium test dependency
+        id: browser
+        if: "!cancelled() && steps.base.outcome == 'success'"
+        run: |
+          python3 -m venv /tmp/shelf-browser
+          /tmp/shelf-browser/bin/pip install playwright==1.55.0
+          /tmp/shelf-browser/bin/python -m playwright install --with-deps chromium
+      - name: Browser checkout and isolation
+        if: "!cancelled() && steps.browser.outcome == 'success'"
+        run: /tmp/shelf-browser/bin/python scripts/browser-demo-smoke.py "$BASE_URL"
+      - name: Start Kafka, Redis and Elasticsearch
+        id: infra
+        if: "!cancelled() && steps.base.outcome == 'success'"
+        run: docker compose -f compose.demo.yaml -f compose.demo-infra.yaml up -d --wait --wait-timeout 240
+      - name: Verify real Elasticsearch query
+        if: "!cancelled() && steps.infra.outcome == 'success'"
+        run: python3 scripts/infra-demo-smoke.py "$BASE_URL" search
+      - name: Verify real Redis cache
+        if: "!cancelled() && steps.infra.outcome == 'success'"
+        run: python3 scripts/infra-demo-smoke.py "$BASE_URL" cache
+      - name: Verify real Kafka broker
+        if: "!cancelled() && steps.infra.outcome == 'success'"
+        run: python3 scripts/infra-demo-smoke.py "$BASE_URL" broker
+      - name: Summarize container health on failure
+        if: failure()
+        run: |
+          docker compose -f compose.demo.yaml -f compose.demo-infra.yaml ps -a
+          docker compose -f compose.demo.yaml -f compose.demo-infra.yaml logs --no-color --tail=30
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: docker compose -f compose.demo.yaml -f compose.demo-infra.yaml down -v --remove-orphans

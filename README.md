@@ -390,3 +390,17 @@ See [the Kubernetes demo](k8s/README.md) for deployment manifests, native
 Service discovery, health probes, local isolated databases and the future
 AWS/EKS mapping. The manifests are schema-validated; live cluster rollout
 and paid cloud provisioning are not verified or performed.
+
+## Manual acceptance
+
+The **Demo acceptance** GitHub Actions workflow runs only with an explicit
+manual dispatch. It uses a standard Ubuntu runner, synthetic fixtures,
+read-only repository permissions, no credentials or deployment, and cleans
+only its disposable Compose project. It checks the base images, Gateway
+HTTP flow, Chromium collection and checkout, then real Elasticsearch query
+counts, Redis cache values/TTL and the matching Kafka consumer projection.
+The respective scripts are also reusable with a local test stack.
+
+No workflow runs on push or pull request. A passing HTTP result alone does
+not prove that Redis or Elasticsearch was used, because those integrations
+can fall back to PostgreSQL.
