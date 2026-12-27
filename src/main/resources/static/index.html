@@ -43,6 +43,11 @@ button:disabled { opacity: .55; }
     <input id="barcode" name="barcode" inputmode="numeric" maxlength="14" placeholder="2000000000015" required>
     <button>Find fragrance</button>
   </form>
+  <form id="barcode-photo-form">
+    <label for="barcode-photo">Or scan a photo of the barcode (PNG/JPEG, max 2 MiB)</label>
+    <input type="file" id="barcode-photo" accept="image/png,image/jpeg" required>
+    <button id="barcode-photo-submit" disabled>Scan photo</button>
+  </form>
   <p id="barcode-status" role="status"></p>
   <div id="barcode-candidate"></div>
   <p id="collection-status" role="status"></p>

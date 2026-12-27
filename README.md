@@ -74,6 +74,14 @@ you explicitly choose **Save to collection**. The API
 `GET /api/perfumes/barcode?code=2000000000015` also works through the gateway.
 No real barcode registry or real product mapping is included.
 
+The photo form accepts PNG/JPEG images of a barcode (up to 2 MiB and
+8 million pixels), decodes locally with ZXing and presents the same candidate.
+It does not recognize the visual design of a bottle or contact an external
+image service. Images are not retained; use the synthetic label generator
+in `scripts/BarcodeImageFixture.java` for testing.
+Run `python3 scripts/barcode-photo-smoke.py http://localhost:8088 target/perfume-shelf-0.1.0-SNAPSHOT.jar`
+with the local test stack running and Java 21 available.
+
 ## Local Telegram checkout fixture
 
 This demo accepts a small subset of Telegram-shaped updates from a local

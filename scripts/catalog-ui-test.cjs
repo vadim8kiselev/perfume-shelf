@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -51,6 +51,7 @@ const fetch = async (url, init = {}) => {
   if (url === '/api/session') return response({ loginRequired: oidc, signedIn, csrfHeader: oidc ? 'X-CSRF-TOKEN' : null,
     csrfParameter: oidc ? '_csrf' : null, csrfToken: oidc ? 'mock-csrf' : null });
   if (signedIn && init.method) assert.equal(init.headers['X-CSRF-TOKEN'], 'mock-csrf');
+  if (url === '/api/perfumes/barcode/image') return response({...citrus, barcode: '02000000000015'});
   if (url.startsWith('/api/perfumes/barcode?')) {
     if (url.endsWith('2000000000015')) return response({...citrus, barcode: '02000000000015'});
     return {status: 404, ok: false};
@@ -91,7 +92,7 @@ const fetch = async (url, init = {}) => {
 
 (async () => {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/main/resources/static/catalog.js'), 'utf8'),
-    { document, fetch, URLSearchParams, AbortController });
+    { document, fetch, URLSearchParams, AbortController, FormData: class { append() {} } });
   await tick();
   const cards = nodes.get('#results').children;
   const save = cards[0].children[3];
@@ -101,6 +102,7 @@ const fetch = async (url, init = {}) => {
   if (mode === 'signed-out') {
     assert.equal(save.disabled, true);
     assert.equal(getQuote.disabled, true);
+    assert.equal(nodes.get('#barcode-photo-submit').disabled, true);
     assert.equal(nodes.get('#login-link').hidden, false);
     assert.equal(nodes.get('#logout-form').hidden, true);
     save.listeners.click();
@@ -127,10 +129,16 @@ const fetch = async (url, init = {}) => {
   await tick();
   assert.match(nodes.get('#barcode-status').textContent, /No matching/);
   assert.equal(nodes.get('#barcode-candidate').children.length, 0);
+  nodes.get('#barcode-photo').files = [{size: 1024}];
+  nodes.get('#barcode-photo-form').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.match(nodes.get('#barcode-candidate').children[0].textContent, /Citrus Switch/);
+  assert.equal(pending.filter(([,method]) => method === 'PUT').length, 0);
   assert.equal(place.disabled, true);
   assert.match(nodes.get('#orders-status').textContent, /No demo orders/);
-  save.listeners.click();
-  save.listeners.click();
+  const confirmBarcode = nodes.get('#barcode-candidate').children[1];
+  confirmBarcode.listeners.click();
+  confirmBarcode.listeners.click();
   await tick();
   assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
   assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);

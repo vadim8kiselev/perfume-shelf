@@ -37,6 +37,47 @@ const barcodeInput = document.querySelector('#barcode');
 const barcodeStatus = document.querySelector('#barcode-status');
 const barcodeCandidate = document.querySelector('#barcode-candidate');
 let barcodeRequest = 0;
+const barcodePhotoForm = document.querySelector('#barcode-photo-form');
+const barcodePhoto = document.querySelector('#barcode-photo');
+const barcodePhotoSubmit = document.querySelector('#barcode-photo-submit');
+let barcodePhotoBusy = false;
+
+async function scanBarcodePhoto(file) {
+  if (!personalAllowed || !file || barcodePhotoBusy) return;
+  const request = ++barcodeRequest;
+  barcodeCandidate.replaceChildren();
+  if (file.size > 2 * 1024 * 1024) {
+    barcodeStatus.textContent = 'Choose an image no larger than 2 MiB.';
+    return;
+  }
+  barcodeStatus.textContent = 'Reading barcode…';
+  barcodePhotoBusy = true;
+  synchronizeButtons();
+  const data = new FormData();
+  data.append('image', file);
+  try {
+    const response = await apiWrite('/api/perfumes/barcode/image', {method: 'POST', body: data});
+    if (request !== barcodeRequest) return;
+    if (response.status === 422) {
+      barcodeStatus.textContent = 'No readable barcode. Try a clearer photo or enter the digits.';
+      return;
+    }
+    if (response.status === 404) {
+      barcodeStatus.textContent = 'Barcode read, but no matching demo fragrance.';
+      return;
+    }
+    if (!response.ok) throw Error('Image request failed');
+    const item = await response.json();
+    if (request === barcodeRequest) showBarcodeCandidate(item);
+  } catch (error) {
+    if (request === barcodeRequest) barcodeStatus.textContent = 'Could not read this image.';
+  } finally {
+    barcodePhotoBusy = false;
+    synchronizeButtons();
+    barcodePhoto.value = '';
+  }
+}
+barcodePhotoForm.addEventListener('submit', event => { event.preventDefault(); scanBarcodePhoto(barcodePhoto.files?.[0]); });
 
 function showBarcodeCandidate(item) {
   barcodeCandidate.replaceChildren();
@@ -115,6 +156,7 @@ async function initializeSession() {
   } finally {
     setCollectionBusy(false);
     refreshOrdersButton.disabled = !personalAllowed;
+    barcodePhotoSubmit.disabled = !personalAllowed;
   }
 }
 
@@ -123,6 +165,7 @@ function synchronizeButtons() {
     button.disabled = !personalAllowed || changingCollection || checkoutBusy;
   }
   placeOrder.disabled = !personalAllowed || changingCollection || checkoutBusy || !activeQuote;
+  barcodePhotoSubmit.disabled = !personalAllowed || barcodePhotoBusy;
 }
 
 function money(amountCents, currency) {
