@@ -401,6 +401,14 @@ HTTP flow, Chromium collection and checkout, then real Elasticsearch query
 counts, Redis cache values/TTL and the matching Kafka consumer projection.
 The respective scripts are also reusable with a local test stack.
 
+The optional Kafka overlay uses the image-owned `/var/lib/kafka/data`
+directory and a fresh `kafka-store` named volume. Earlier demo revisions
+used a root-owned mount under `/tmp`; old volumes are not deleted or migrated
+automatically. See the
+[Apache Kafka 3.9.1 image definition](https://github.com/apache/kafka/blob/3.9.1/docker/jvm/Dockerfile).
+The base image build and Gateway smoke passed in the first manual run.
+The Kafka mount correction still needs an actual overlay run.
+
 No workflow runs on push or pull request. A passing HTTP result alone does
 not prove that Redis or Elasticsearch was used, because those integrations
 can fall back to PostgreSQL.

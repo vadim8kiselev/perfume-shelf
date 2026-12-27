@@ -28,4 +28,9 @@ for source, target in (("core", "kafka"), ("catalog", "redis"), ("catalog", "ela
     assert full[source]["depends_on"][target]["condition"] == "service_healthy"
 assert full["core"]["environment"]["SPRING_PROFILES_ACTIVE"] == "kafka-outbox"
 assert full["catalog"]["environment"]["SPRING_PROFILES_ACTIVE"] == "redis-catalog,elasticsearch-catalog"
-print("Compose topology valid; only loopback gateway is published")
+kafka = full["kafka"]
+assert kafka["environment"]["KAFKA_LOG_DIRS"] == "/var/lib/kafka/data"
+assert any(volume["source"] == "kafka-store" and volume["target"] == "/var/lib/kafka/data"
+           for volume in kafka["volumes"])
+assert not kafka.get("privileged") and not kafka.get("user")
+print("Compose topology and non-root Kafka data mount valid; only loopback gateway is published")
