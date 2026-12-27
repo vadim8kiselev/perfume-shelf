@@ -273,7 +273,17 @@ local use, then open `/oauth2/authorization/shelf`. Never commit credentials.
 For API writes send the CSRF header and token from `GET /api/session`; the
 OIDC profile requires CSRF protection. The browser shows sign-in and sign-out controls, retrieves
 the CSRF token and disables personal actions while signed out. Tests use simulated OIDC principals and a disposable PostgreSQL
-database; no external authorization provider is contacted.
+database. A separate real HTTP flow test starts an ephemeral loopback
+issuer with newly generated RSA keys and synthetic identities. It exercises
+discovery, authorization-code exchange, signed ID tokens, wrong
+state/nonce/signature, replay of a consumed callback, CSRF, order isolation,
+logout and re-login. No external identity provider is contacted.
+
+    python3 -m pip install cryptography
+    DATABASE_URL=jdbc:postgresql://127.0.0.1:15432/postgres python3 scripts/oidc-flow-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar
+
+Run against a fresh disposable local PostgreSQL database with Java 21;
+the fixture uses local ports 18085/18086 and is not a production provider.
 
 The UI test can exercise anonymous, signed-in and signed-out mock states:
 
