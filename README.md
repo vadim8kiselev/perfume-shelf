@@ -65,6 +65,14 @@ With a fresh disposable local PostgreSQL database running, set `DATABASE_URL`
 and run `python3 scripts/price-import-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`
 to verify the CLI and its effect on the HTTP API.
 
+## Catalog discovery
+
+The search form suggests available note and brand values with counts. A
+facet counts fragrances matching the opposite filter, leaving alternative
+values visible instead of hiding them. `GET /api/perfumes/facets?note=...&brand=...`
+uses PostgreSQL and caps each list at 100 entries. If suggestions fail,
+ordinary typed search still works.
+
 ## Add by barcode
 
 Try the fictional internal barcode `2000000000015` in the collection form.

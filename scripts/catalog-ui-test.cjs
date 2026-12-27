@@ -13,7 +13,7 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
+  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
   '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
@@ -32,6 +32,7 @@ let storedOrder = false;
 let failHistory = false;
 let failPrices = false;
 let failGraph = false;
+let failFacets = false;
 let secondSaved = false;
 const orderKeys = [];
 const response = (body, ok = true) => ({ ok, json: async () => body });
@@ -61,6 +62,8 @@ const fetch = async (url, init = {}) => {
     if (url.endsWith('2000000000015')) return response({...citrus, barcode: '02000000000015'});
     return {status: 404, ok: false};
   }
+  if (url.startsWith('/api/perfumes/facets?')) return response({notes:[{value:'bergamot',count:2}],
+    brands:[{value:'Example Atelier',count:1}]}, !failFacets);
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
   if (url === '/api/collection') return response(saved ? [citrus] : []);
   if (url === '/api/recommendations') return response(saved
@@ -99,6 +102,9 @@ const fetch = async (url, init = {}) => {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/main/resources/static/catalog.js'), 'utf8'),
     { document, fetch, URLSearchParams, AbortController, FormData: class { append() {} } });
   await tick();
+  assert.equal(nodes.get('#note-options').children[0].value, 'bergamot');
+  assert.equal(nodes.get('#note-options').children[0].label, '2 fragrances');
+  assert.equal(nodes.get('#brand-options').children[0].value, 'Example Atelier');
   const cards = nodes.get('#results').children;
   const save = cards[0].children[3];
   const getQuote = cards[1].children[4];
@@ -115,7 +121,7 @@ const fetch = async (url, init = {}) => {
     save.listeners.click();
     getQuote.listeners.click();
     await tick();
-    assert.equal(pending.some(([url]) => url !== '/api/session' && !url.startsWith('/api/perfumes?')), false);
+    assert.equal(pending.some(([url]) => url !== '/api/session' && !url.startsWith('/api/perfumes?') && !url.startsWith('/api/perfumes/facets?')), false);
     console.log('Signed-out catalog is read-only');
     return;
   }
@@ -225,8 +231,12 @@ const fetch = async (url, init = {}) => {
   nodes.get('#catalog-search').listeners.submit({ preventDefault() {} });
   await tick();
   assert.ok(pending.some(([url]) => url.includes('note=bergamot&brand=Example+Atelier')));
+  failFacets = true;
   nodes.get('#catalog-search').listeners.reset();
   await tick();
   assert.ok(pending.some(([url]) => url.includes('note=&brand=')));
+  assert.equal(nodes.get('#note-options').children.length, 0);
+  assert.match(nodes.get('#facet-status').textContent, /Suggestions unavailable/);
+  assert.ok(nodes.get('#results').children.length > 0);
   console.log('Collection, recommendation, quote and lost-response retry UI logic passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

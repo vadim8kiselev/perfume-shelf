@@ -22,6 +22,13 @@ assert b"Perfume Shelf" in call("/")[1]
 items = call("/api/perfumes?note=bergamot&brand=example%20atelier")[1]
 assert len(items) == 1 and items[0]["id"] == "citrus-switch"
 assert call("/api/perfumes/barcode?code=2000000000015")[1]["id"] == "citrus-switch"
+facets = call("/api/perfumes/facets")[1]
+assert facets["brands"] == [{"value":"Example Atelier","count":2},{"value":"Fictional Studio","count":1}]
+assert facets["notes"][0]["count"] == 2 and len(facets["notes"]) == 4
+filtered = call("/api/perfumes/facets?note=vanilla&brand=Fictional%20Studio")[1]
+assert filtered["brands"] == [{"value":"Example Atelier","count":1}]
+assert {row["value"] for row in filtered["notes"]} == {"bergamot", "green tea"}
+assert call("/api/perfumes/facets?brand=nonexistent")[1]["notes"] == []
 label = call("/api/perfumes/label", "POST", {"text": "EXAMPLE atelier\nCitrus-Switch 50ml"})[1]
 assert [row["id"] for row in label] == ["citrus-switch"] and label[0]["brandMatched"]
 assert call("/api/perfumes/label", "POST", {"text": "Citrus Switch"})[1][0]["brandMatched"] is False

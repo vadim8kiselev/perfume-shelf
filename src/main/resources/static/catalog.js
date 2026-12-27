@@ -3,6 +3,37 @@ const results = document.querySelector('#results');
 const status = document.querySelector('#status');
 const note = document.querySelector('#note');
 const brand = document.querySelector('#brand');
+const noteOptions = document.querySelector('#note-options');
+const brandOptions = document.querySelector('#brand-options');
+const facetStatus = document.querySelector('#facet-status');
+
+function showFacetOptions(list, facets) {
+  list.replaceChildren();
+  for (const facet of facets) {
+    const option = document.createElement('option');
+    option.value = facet.value;
+    option.label = facet.count + (facet.count === 1 ? ' fragrance' : ' fragrances');
+    list.append(option);
+  }
+}
+
+async function refreshFacets(params, signal) {
+  facetStatus.textContent = '';
+  try {
+    const response = await fetch('/api/perfumes/facets?' + params, {signal});
+    if (!response.ok) throw Error('Facet request failed');
+    const data = await response.json();
+    if (signal.aborted) return;
+    showFacetOptions(noteOptions, data.notes);
+    showFacetOptions(brandOptions, data.brands);
+    facetStatus.textContent = 'Filter suggestions reflect the selected opposite filter.';
+  } catch (error) {
+    if (signal.aborted) return;
+    noteOptions.replaceChildren();
+    brandOptions.replaceChildren();
+    facetStatus.textContent = 'Suggestions unavailable; you can still search by typing.';
+  }
+}
 const collection = document.querySelector('#collection');
 const collectionStatus = document.querySelector('#collection-status');
 let currentSearch;
@@ -524,6 +555,7 @@ async function browse(query, brandQuery = '') {
   status.textContent = 'Loading…';
   try {
     const params = new URLSearchParams({ note: query, brand: brandQuery });
+    void refreshFacets(params, search.signal);
     const response = await fetch('/api/perfumes?' + params, { signal: search.signal });
     if (!response.ok) throw Error('Catalog request failed');
     const items = await response.json();

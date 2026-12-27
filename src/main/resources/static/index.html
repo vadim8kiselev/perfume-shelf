@@ -23,10 +23,13 @@ button:disabled { opacity: .55; }
 <p>A small catalog made with fictional fragrances.</p>
 <form id="catalog-search">
   <label for="note">Find by note</label>
-  <input id="note" name="note" maxlength="80" placeholder="e.g. bergamot">
+  <input id="note" name="note" list="note-options" maxlength="80" placeholder="e.g. bergamot">
   <label for="brand">Brand</label>
-  <input id="brand" name="brand" maxlength="80" placeholder="e.g. Example Atelier">
+  <input id="brand" name="brand" list="brand-options" maxlength="80" placeholder="e.g. Example Atelier">
+  <datalist id="note-options"></datalist>
+  <datalist id="brand-options"></datalist>
   <button>Search</button><button type="reset">Clear</button>
+  <p id="facet-status" role="status"></p>
 </form>
 <p id="session-status" role="status">Loading session…</p>
 <a id="login-link" href="/oauth2/authorization/shelf" hidden>Sign in</a>
