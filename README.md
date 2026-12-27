@@ -65,6 +65,30 @@ With a fresh disposable local PostgreSQL database running, set `DATABASE_URL`
 and run `python3 scripts/price-import-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`
 to verify the CLI and its effect on the HTTP API.
 
+## Local Telegram checkout fixture
+
+This demo accepts a small subset of Telegram-shaped updates from a local
+file, not a live bot. It verifies the numeric sender, private chat and
+configured synthetic bot ID. Quote and explicit confirmation use the same
+quote/order/outbox service as the website, but Telegram fixture accounts
+are separate from browser and OIDC accounts.
+
+    java -jar target/perfume-shelf-0.1.0-SNAPSHOT.jar --spring.profiles.active=telegram-fixture --shelf.telegram.bot-id=9000000001 --shelf.telegram.fixture=fixtures/telegram/quote.json
+
+The result line contains a quote and `confirmationData`. Use a new
+`update_id` and a `callback_query` whose `from.id` and private
+`message.chat.id` are the sender's numeric ID, whose `message.from.id`
+is the configured bot (with `is_bot: true`), and whose `data` is the
+returned confirmation string. Re-run with this local JSON file. An exact
+update replay returns the stored receipt; a conflicting update is rejected.
+A second confirmation of the same quote cannot create another order.
+No credentials, public webhook, network calls or actual purchases.
+Real Telegram transport still needs trusted update delivery; numeric IDs
+in an arbitrary HTTP request are not proof of identity.
+
+With a fresh disposable local PostgreSQL database:
+`python3 scripts/telegram-fixture-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`.
+
 ## Synthetic quotes and orders
 
 Inspect the current fictional cost, market price and proposed selling price at

@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-class Orders {
+public class Orders {
     private static final String COLUMNS = "id, quote_id, amount_cents, currency";
     private final JdbcClient jdbc;
 
@@ -73,6 +73,6 @@ class Orders {
     }
 
     record OrderSummary(UUID id, UUID quoteId, int amountCents, String currency, OffsetDateTime createdAt) {}
-    record Order(UUID id, UUID quoteId, int amountCents, String currency) {}
-    record Result(Order order, boolean created) {}
+    public record Order(UUID id, UUID quoteId, int amountCents, String currency) {}
+    public record Result(Order order, boolean created) {}
 }

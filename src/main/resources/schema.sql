@@ -74,3 +74,20 @@ create table if not exists shelf_account (
     subject text not null,
     unique (issuer, subject)
 );
+
+-- Separate identities for the local Telegram fixture transport. Never link by username.
+create table if not exists telegram_demo_actor (
+    bot_id bigint not null check (bot_id > 0),
+    user_id bigint not null check (user_id > 0),
+    owner_id uuid not null unique,
+    primary key (bot_id, user_id)
+);
+create table if not exists telegram_demo_update (
+    bot_id bigint not null check (bot_id > 0),
+    update_id bigint not null check (update_id >= 0),
+    user_id bigint not null check (user_id > 0),
+    action text not null check (action in ('QUOTE', 'CONFIRM')),
+    argument text not null,
+    response jsonb,
+    primary key (bot_id, update_id)
+);

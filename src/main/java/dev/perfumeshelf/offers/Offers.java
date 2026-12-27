@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class Offers {
+public class Offers {
     private final JdbcClient jdbc;
 
     Offers(JdbcClient jdbc) { this.jdbc = jdbc; }
@@ -31,7 +31,7 @@ class Offers {
             """).param("perfume", perfumeId).param("limit", limit).query(PriceObservation.class).list();
     }
 
-    Optional<Quote> quote(UUID owner, String perfumeId) {
+    public Optional<Quote> quote(UUID owner, String perfumeId) {
         return jdbc.sql("""
             insert into demo_quote(id, owner_id, perfume_id, seller, amount_cents, currency)
             select :id, :owner, perfume_id, seller,
@@ -45,5 +45,5 @@ class Offers {
     record PriceObservation(String seller, OffsetDateTime observedAt, int costCents, int marketCents, String currency) {}
     record Offer(String perfumeId, String seller, int costCents, int marketCents, int amountCents, String currency) {}
 
-    record Quote(UUID id, String perfumeId, String seller, int amountCents, String currency) {}
+    public record Quote(UUID id, String perfumeId, String seller, int amountCents, String currency) {}
 }

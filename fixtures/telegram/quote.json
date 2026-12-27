@@ -1,0 +1,9 @@
+{
+  "update_id": 10001,
+  "message": {
+    "message_id": 1,
+    "from": {"id": 5000000001, "is_bot": false, "first_name": "Demo"},
+    "chat": {"id": 5000000001, "type": "private"},
+    "text": "/quote citrus-switch"
+  }
+}

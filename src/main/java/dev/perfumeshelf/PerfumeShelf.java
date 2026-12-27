@@ -7,6 +7,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class PerfumeShelf {
     public static void main(String[] args) {
         var context = SpringApplication.run(PerfumeShelf.class, args);
-        if (context.getEnvironment().matchesProfiles("price-import")) context.close();
+        if (context.getEnvironment().matchesProfiles("price-import", "telegram-fixture")) context.close();
     }
 }
