@@ -34,6 +34,7 @@
         <directory>${project.basedir}/../../src/main/resources</directory>
         <includes>
           <include>catalog-schema.sql</include><include>catalog-data.sql</include>
+          <include>catalog-data-expanded.sql</include>
           <include>application-redis-catalog.properties</include>
           <include>application-elasticsearch-catalog.properties</include>
         </includes>

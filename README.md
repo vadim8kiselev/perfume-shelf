@@ -17,6 +17,22 @@ Switch and Rain Garden; clear the filter to see all three fragrances.
     curl 'http://localhost:8080/api/perfumes?note=bergamot'
     mvn test
 
+## Expanded demo catalog
+
+For a richer fictional dataset, start both the shelf app and the standalone
+catalog service (if used) with the Spring profile `expanded-catalog`.
+The profile adds twelve fragrances, notes, fictional GTINs, offers and price
+history to the three default fixtures. Use a fresh disposable database for
+each service. Seed inserts are idempotent; disabling the profile does not
+delete existing rows or their saved collections.
+
+    SPRING_PROFILES_ACTIVE=expanded-catalog mvn spring-boot:run
+
+The standalone catalog service uses the same profile and shared catalog
+fixture. All names, sellers, prices and codes are demonstrative, not a real
+product catalog. To test both databases through the running demo gateway,
+run `python3 scripts/expanded-catalog-smoke.py http://localhost:8088 http://localhost:8080`.
+
 ## Demo collection
 
 Click **Save** on a catalog item and **Remove** in **My collection**.
