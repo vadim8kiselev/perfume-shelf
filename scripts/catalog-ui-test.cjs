@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendation-mode', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -66,7 +66,7 @@ const fetch = async (url, init = {}) => {
     brands:[{value:'Example Atelier',count:1}]}, !failFacets);
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
   if (url === '/api/collection') return response(saved ? [citrus] : []);
-  if (url === '/api/recommendations') return response(saved
+  if (url === '/api/recommendations' || url === '/api/recommendations?mode=different') return response(saved
     ? [{ ...rain, score: 1 / 3, sharedNotes: ['bergamot'], newNotes: ['green tea'] }] : []);
   if (url === '/api/preference-graph') return response(saved ? {
     nodes: [{ ...citrus, owned: true }, { ...rain, owned: secondSaved }],
@@ -116,6 +116,7 @@ const fetch = async (url, init = {}) => {
     assert.equal(nodes.get('#barcode-photo-submit').disabled, true);
     assert.equal(nodes.get('#label-submit').disabled, true);
     assert.equal(nodes.get('#label-photo-submit').disabled, true);
+    assert.equal(nodes.get('#recommendation-mode').disabled, true);
     assert.equal(nodes.get('#login-link').hidden, false);
     assert.equal(nodes.get('#logout-form').hidden, true);
     save.listeners.click();
@@ -169,6 +170,14 @@ const fetch = async (url, init = {}) => {
   await tick();
   assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
   assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);
+  nodes.get('#recommendation-mode').value = 'different';
+  nodes.get('#recommendation-mode').listeners.change();
+  await tick();
+  assert.ok(pending.some(([url]) => url === '/api/recommendations?mode=different'));
+  assert.match(nodes.get('#recommendation-status').textContent, /Lowest overlap/);
+  nodes.get('#recommendation-mode').value = 'similar';
+  nodes.get('#recommendation-mode').listeners.change();
+  await tick();
   assert.equal(nodes.get('#preference-content').hidden, false);
   assert.match(nodes.get('#preference-status').textContent, /Reference: Citrus Switch/);
   assert.match(nodes.get('#preference-links').children[0].textContent, /Rain Garden.*33% note similarity.*bergamot/);

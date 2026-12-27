@@ -42,6 +42,8 @@ let checkoutBusy = false;
 let activeQuote = null;
 const recommendations = document.querySelector('#recommendations');
 const recommendationStatus = document.querySelector('#recommendation-status');
+const recommendationMode = document.querySelector('#recommendation-mode');
+let recommendationRequest = 0;
 const quoteStatus = document.querySelector('#quote-status');
 const placeOrder = document.querySelector('#place-order');
 const orders = document.querySelector('#orders');
@@ -272,6 +274,7 @@ function synchronizeButtons() {
   barcodePhotoSubmit.disabled = !personalAllowed || barcodePhotoBusy;
   labelSubmit.disabled = !personalAllowed || labelBusy;
   labelPhotoSubmit.disabled = !personalAllowed || labelBusy;
+  recommendationMode.disabled = !personalAllowed;
 }
 
 function money(amountCents, currency) {
@@ -480,10 +483,14 @@ async function refreshPreferenceGraph() {
 }
 
 async function refreshRecommendations() {
+  if (!personalAllowed) return;
+  const request = ++recommendationRequest;
   try {
-    const response = await fetch('/api/recommendations');
+    const path = recommendationMode.value === 'different' ? '/api/recommendations?mode=different' : '/api/recommendations';
+    const response = await fetch(path);
     if (!response.ok) throw Error('Recommendations request failed');
     const items = await response.json();
+    if (request !== recommendationRequest) return;
     recommendations.replaceChildren();
     for (const item of items) {
       const row = document.createElement('li');
@@ -493,8 +500,11 @@ async function refreshRecommendations() {
       row.append(quoteButton(item));
       recommendations.append(row);
     }
-    recommendationStatus.textContent = items.length ? '' : 'Save a fragrance to find related notes.';
+    recommendationStatus.textContent = items.length
+      ? (recommendationMode.value === 'different' ? 'Lowest overlap first; new notes break ties.' : 'Highest overlap first.')
+      : 'Save a fragrance to find related notes.';
   } catch (error) {
+    if (request !== recommendationRequest) return;
     recommendations.replaceChildren();
     recommendationStatus.textContent = 'Could not load recommendations.';
   }
@@ -579,6 +589,7 @@ async function browse(query, brandQuery = '') {
 form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value); });
 form.addEventListener('reset', () => browse(''));
 preferenceReference.addEventListener('change', renderPreferenceGraph);
+recommendationMode.addEventListener('change', refreshRecommendations);
 placeOrder.addEventListener('click', submitOrder);
 refreshOrdersButton.addEventListener('click', refreshOrders);
 browse('');

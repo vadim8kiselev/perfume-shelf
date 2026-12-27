@@ -71,6 +71,11 @@ button:disabled { opacity: .55; }
 </section>
 <section aria-labelledby="recommendation-heading">
   <h2 id="recommendation-heading">Recommendations</h2>
+  <label for="recommendation-mode">Explore</label>
+  <select id="recommendation-mode" disabled>
+    <option value="similar">Similar to my collection</option>
+    <option value="different">Least overlap / new notes</option>
+  </select>
   <p id="recommendation-status" role="status"></p>
   <ul id="recommendations"></ul>
 </section>

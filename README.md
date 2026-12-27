@@ -65,6 +65,14 @@ With a fresh disposable local PostgreSQL database running, set `DATABASE_URL`
 and run `python3 scripts/price-import-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar`
 to verify the CLI and its effect on the HTTP API.
 
+## Explore familiar or different fragrances
+
+Recommendations use Jaccard note overlap with your saved collection.
+Choose similar (higher overlap first) or different (lowest overlap first,
+then more new notes). Both rank only fragrances you have not saved and
+explain shared/new notes. The API accepts
+`GET /api/recommendations?mode=different` or the default `similar`.
+
 ## Catalog discovery
 
 The search form suggests available note and brand values with counts. A

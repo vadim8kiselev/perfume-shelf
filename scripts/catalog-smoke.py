@@ -48,8 +48,8 @@ def check_collection(port):
         if actual != expected:
             raise AssertionError(f"Collection: expected {expected}, got {actual}")
 
-    def recommend(browser):
-        with browser.open(f"http://127.0.0.1:{port}/api/recommendations", timeout=5) as response:
+    def recommend(browser, mode="similar"):
+        with browser.open(f"http://127.0.0.1:{port}/api/recommendations?mode={mode}", timeout=5) as response:
             if response.headers.get("Cache-Control") != "no-store":
                 raise AssertionError("Recommendations must not be cached")
             return json.load(response)
@@ -90,6 +90,13 @@ def check_collection(port):
     if abs(matches[0]["score"] - 1 / 3) > 1e-9:
         raise AssertionError("Incorrect Jaccard score")
     expect([row["id"] for row in recommend(second)], ["citrus-switch", "rain-garden"])
+    expect([row["id"] for row in recommend(second, "different")], ["rain-garden", "citrus-switch"])
+    expect(recommend(second, "different")[0]["newNotes"], ["bergamot", "green tea"])
+    try:
+        recommend(second, "unknown")
+        raise AssertionError("Unexpected recommendation mode accepted")
+    except HTTPError as error:
+        expect(error.code, 400)
     expect(call(first, "DELETE", "citrus-switch"), (204, None))
     expect(call(first), (200, []))
     expect(recommend(first), [])

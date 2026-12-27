@@ -13,7 +13,7 @@ class Recommendations {
 
     Recommendations(JdbcClient jdbc) { this.jdbc = jdbc; }
 
-    List<Match> forOwner(UUID owner) {
+    List<Match> forOwner(UUID owner, boolean different) {
         if (owner == null) return List.of();
         List<Match> matches = jdbc.sql("""
             with preferred as (
@@ -44,8 +44,11 @@ class Recommendations {
                     Arrays.asList((String[]) rs.getArray("shared").getArray()),
                     Arrays.asList((String[]) rs.getArray("novel").getArray()));
             }).list();
-        return matches.stream().sorted(Comparator.comparingDouble(Match::score).reversed()
-            .thenComparing(Match::id)).toList();
+        Comparator<Match> order = different
+            ? Comparator.comparingDouble(Match::score)
+                .thenComparing(Comparator.comparingInt((Match match) -> match.newNotes().size()).reversed())
+            : Comparator.comparingDouble(Match::score).reversed();
+        return matches.stream().sorted(order.thenComparing(Match::id)).toList();
     }
 
     record Match(String id, String name, String brand, double score,
