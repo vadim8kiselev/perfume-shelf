@@ -285,6 +285,22 @@ logout and re-login. No external identity provider is contacted.
 Run against a fresh disposable local PostgreSQL database with Java 21;
 the fixture uses local ports 18085/18086 and is not a production provider.
 
+For a reverse-proxy deployment set `OIDC_REDIRECT_URI` to the exact
+registered external callback URL, for example
+`http://localhost:8088/login/oauth2/code/shelf` for the local gateway.
+A real public HTTPS deployment must use its own HTTPS callback. Do not
+enable broad forwarded-header trust just to generate a redirect. The OIDC profile
+uses relative local redirects so failures, login success and logout remain
+on the gateway origin, not on the internal service host.
+To exercise the entire login and session flow through the packaged gateway,
+pass its jar as a second argument to the smoke script; it starts the gateway
+on loopback port 18088 and rejects redirects to any unexpected origin.
+
+    mvn -f services/gateway/pom.xml package
+    DATABASE_URL=jdbc:postgresql://127.0.0.1:15432/postgres python3 scripts/oidc-flow-smoke.py target/perfume-shelf-0.1.0-SNAPSHOT.jar services/gateway/target/shelf-gateway-0.1.0-SNAPSHOT.jar
+
+Use a fresh disposable database for each run.
+
 The UI test can exercise anonymous, signed-in and signed-out mock states:
 
     node scripts/catalog-ui-test.cjs

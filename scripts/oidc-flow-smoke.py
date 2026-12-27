@@ -20,7 +20,8 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 assert os.environ.get("DATABASE_URL", "").startswith("jdbc:postgresql://127.0.0.1:"), "Use disposable PostgreSQL"
 jar = str(Path(sys.argv[1]).resolve())
-base = "http://127.0.0.1:18085"
+gateway_jar = str(Path(sys.argv[2]).resolve()) if len(sys.argv) == 3 else None
+base = "http://127.0.0.1:18088" if gateway_jar else "http://127.0.0.1:18085"
 issuer = "http://127.0.0.1:18086"
 redirect = base + "/login/oauth2/code/shelf"
 client_id = "shelf-synthetic-test"
@@ -138,8 +139,15 @@ server = ThreadingHTTPServer(("127.0.0.1", 18086), Handler)
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
 
+class LocalRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlsplit(newurl)
+        origin = target.scheme + "://" + target.netloc
+        assert origin in (base, issuer), "Unexpected redirect origin: " + origin
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 def browser():
-    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    return urllib.request.build_opener(LocalRedirects(), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 def call(agent, path, method="GET", body=None, headers=None):
     request = urllib.request.Request(base + path, data=body, method=method, headers=headers or {})
@@ -177,19 +185,29 @@ def sign_out(agent):
     assert not session(agent)["signedIn"]
 
 with tempfile.TemporaryDirectory() as directory, (Path(directory) / "app.log").open("w+") as log:
+    environment = {**os.environ, "SPRING_PROFILES_ACTIVE": "oidc", "OIDC_CLIENT_ID": client_id,
+                   "OIDC_CLIENT_SECRET": client_secret, "OIDC_ISSUER": issuer}
+    if gateway_jar:
+        environment["OIDC_REDIRECT_URI"] = redirect
+    else:
+        environment.pop("OIDC_REDIRECT_URI", None)
     app = subprocess.Popen(["java", "-jar", jar, "--server.port=18085", "--server.address=127.0.0.1"],
-        env={**os.environ, "SPRING_PROFILES_ACTIVE": "oidc", "OIDC_CLIENT_ID": client_id,
-             "OIDC_CLIENT_SECRET": client_secret, "OIDC_ISSUER": issuer}, stdout=log, stderr=log)
+        env=environment, stdout=log, stderr=log)
+    gateway = None
     try:
+        if gateway_jar:
+            gateway = subprocess.Popen(["java", "-jar", gateway_jar, "--server.address=127.0.0.1"],
+                env={**os.environ, "SPRING_PROFILES_ACTIVE": "static-discovery", "GATEWAY_PORT": "18088",
+                     "SHELF_SERVICE_URL": "http://127.0.0.1:18085", "CATALOG_SERVICE_URL": "http://127.0.0.1:18085"},
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(60):
             try:
-                if call(browser(), "/actuator/health/readiness")[0] == 200:
+                if call(browser(), "/actuator/health/readiness")[0] == 200 and call(browser(), "/api/session")[0] == 200:
                     break
             except OSError:
                 pass
-            if app.poll() is not None:
-                log.seek(0)
-                raise AssertionError("Test application stopped during startup")
+            if app.poll() is not None or (gateway and gateway.poll() is not None):
+                raise AssertionError("Test application or gateway stopped during startup")
             time.sleep(.5)
         else:
             raise AssertionError("Test application did not start")
@@ -224,8 +242,11 @@ with tempfile.TemporaryDirectory() as directory, (Path(directory) / "app.log").o
         again = sign_in("alice")
         assert call(again, "/api/collection")[1][0]["id"] == "citrus-switch"
         assert call(again, "/api/demo-orders")[1][0]["id"] == first[1]["id"]
-        print("OIDC HTTP discovery, signed JWT, state/nonce/signature rejection, CSRF, isolation, order replay and re-login passed")
+        print("OIDC HTTP discovery, signed JWT, state/nonce/signature rejection, CSRF, isolation, order replay and re-login passed" + (" through Gateway" if gateway_jar else " directly"))
     finally:
+        if gateway:
+            gateway.terminate()
+            gateway.wait(timeout=15)
         app.terminate()
         app.wait(timeout=15)
         server.shutdown()
