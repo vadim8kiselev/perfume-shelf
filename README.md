@@ -91,6 +91,16 @@ not create a candidate. The user must explicitly save a suggested fragrance.
 Use `POST /api/perfumes/label` with JSON `{"text":"Example Atelier Citrus Switch"}`
 through the local gateway.
 
+The label photo form reads English text using local Tesseract OCR, then
+uses the same candidate lookup. Images are validated, downscaled and passed
+through an in-memory pipe; no image files or external vision API are used.
+OCR has a bounded time and concurrency limit; a failed recognition falls
+back to entering the label text manually. It recognizes printed text, not
+the appearance of an unlabelled bottle. Bare-JVM setup requires Tesseract
+with English language data installed; Docker images for the catalog and
+core include it. Run `python3 scripts/label-photo-smoke.py http://localhost:8088`
+against the demo stack with a local JDK 21. All test images are generated.
+
 ## Local Telegram checkout fixture
 
 This demo accepts a small subset of Telegram-shaped updates from a local

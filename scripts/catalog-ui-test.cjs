@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -51,6 +51,7 @@ const fetch = async (url, init = {}) => {
   if (url === '/api/session') return response({ loginRequired: oidc, signedIn, csrfHeader: oidc ? 'X-CSRF-TOKEN' : null,
     csrfParameter: oidc ? '_csrf' : null, csrfToken: oidc ? 'mock-csrf' : null });
   if (signedIn && init.method) assert.equal(init.headers['X-CSRF-TOKEN'], 'mock-csrf');
+  if (url === '/api/perfumes/label/image') return response([{...citrus, brandMatched: true}]);
   if (url === '/api/perfumes/label') {
     const text = JSON.parse(init.body).text;
     return response(text.includes('Citrus Switch') ? [{...citrus, brandMatched: true}] : []);
@@ -108,6 +109,7 @@ const fetch = async (url, init = {}) => {
     assert.equal(getQuote.disabled, true);
     assert.equal(nodes.get('#barcode-photo-submit').disabled, true);
     assert.equal(nodes.get('#label-submit').disabled, true);
+    assert.equal(nodes.get('#label-photo-submit').disabled, true);
     assert.equal(nodes.get('#login-link').hidden, false);
     assert.equal(nodes.get('#logout-form').hidden, true);
     save.listeners.click();
@@ -133,6 +135,11 @@ const fetch = async (url, init = {}) => {
   nodes.get('#label-search').listeners.submit({preventDefault() {}});
   await tick();
   assert.equal(nodes.get('#label-candidates').children.length, 0);
+  nodes.get('#label-photo').files = [{size: 1024}];
+  nodes.get('#label-photo-form').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.match(nodes.get('#label-candidates').children[0].textContent, /Citrus Switch.*brand matched/);
+  assert.equal(pending.filter(([,method]) => method === 'PUT').length, 0);
   nodes.get('#barcode').value = '2000000000015';
   nodes.get('#barcode-search').listeners.submit({preventDefault() {}});
   await tick();

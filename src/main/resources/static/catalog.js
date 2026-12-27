@@ -47,6 +47,39 @@ const labelSubmit = document.querySelector('#label-submit');
 const labelStatus = document.querySelector('#label-status');
 const labelCandidates = document.querySelector('#label-candidates');
 let labelBusy = false;
+const labelPhotoForm = document.querySelector('#label-photo-form');
+const labelPhoto = document.querySelector('#label-photo');
+const labelPhotoSubmit = document.querySelector('#label-photo-submit');
+
+async function scanLabelPhoto(file) {
+  if (!personalAllowed || !file || labelBusy) return;
+  labelCandidates.replaceChildren();
+  if (file.size > 2 * 1024 * 1024) {
+    labelStatus.textContent = 'Choose an image no larger than 2 MiB.';
+    return;
+  }
+  labelBusy = true;
+  synchronizeButtons();
+  labelStatus.textContent = 'Reading label text…';
+  const data = new FormData();
+  data.append('image', file);
+  try {
+    const response = await apiWrite('/api/perfumes/label/image', {method:'POST', body:data});
+    if (response.status === 503) {
+      labelStatus.textContent = 'Label reader unavailable. Enter the visible text instead.';
+      return;
+    }
+    if (!response.ok) throw Error('Could not read label');
+    showLabelCandidates(await response.json());
+  } catch (error) {
+    labelStatus.textContent = 'Could not read this image. Enter the visible text instead.';
+  } finally {
+    labelBusy = false;
+    synchronizeButtons();
+    labelPhoto.value = '';
+  }
+}
+labelPhotoForm.addEventListener('submit', event => { event.preventDefault(); scanLabelPhoto(labelPhoto.files?.[0]); });
 
 function showLabelCandidates(items) {
   labelCandidates.replaceChildren();
@@ -207,6 +240,7 @@ function synchronizeButtons() {
   placeOrder.disabled = !personalAllowed || changingCollection || checkoutBusy || !activeQuote;
   barcodePhotoSubmit.disabled = !personalAllowed || barcodePhotoBusy;
   labelSubmit.disabled = !personalAllowed || labelBusy;
+  labelPhotoSubmit.disabled = !personalAllowed || labelBusy;
 }
 
 function money(amountCents, currency) {

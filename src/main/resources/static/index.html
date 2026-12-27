@@ -56,6 +56,11 @@ button:disabled { opacity: .55; }
     <textarea id="label-text" maxlength="512" required placeholder="Example Atelier&#10;Citrus Switch"></textarea>
     <button id="label-submit" disabled>Find by label</button>
   </form>
+  <form id="label-photo-form">
+    <label for="label-photo">Scan label text from a photo (English, PNG/JPEG, max 2 MiB)</label>
+    <input type="file" id="label-photo" accept="image/png,image/jpeg" required>
+    <button id="label-photo-submit" disabled>Read label photo</button>
+  </form>
   <p id="label-status" role="status"></p>
   <ul id="label-candidates"></ul>
   <p id="collection-status" role="status"></p>

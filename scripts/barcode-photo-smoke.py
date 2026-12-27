@@ -1,5 +1,7 @@
 """Upload generated labels only; use a running test gateway and disposable fixture DB."""
 import json
+import http.client
+from urllib.parse import urlsplit
 from pathlib import Path
 import subprocess
 import sys
@@ -40,5 +42,18 @@ with tempfile.TemporaryDirectory() as folder:
         if status == 200:
             assert result["id"] == ("citrus-switch" if name.endswith(".png") else "quiet-library")
     scan(b"Not an image", 400)
-    scan(b"x" * (2305 * 1024), 413)
+    # The gateway rejects the declared length before reading a large body.
+    # Send headers only so a fast rejection cannot race a full socket write.
+    url = urlsplit(base)
+    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=5)
+    try:
+        conn.putrequest("POST", "/api/perfumes/barcode/image")
+        conn.putheader("Content-Type", "multipart/form-data; boundary=oversized")
+        conn.putheader("Content-Length", str(2305 * 1024))
+        conn.endheaders()
+        rejected = conn.getresponse()
+        assert rejected.status == 413, rejected.status
+        rejected.read()
+    finally:
+        conn.close()
     print("Synthetic PNG/JPEG labels, unknown barcode, unreadable and over-limit upload passed")

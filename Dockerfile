@@ -12,7 +12,10 @@ RUN set -eu; \
     cp "$1" /app.jar
 
 FROM eclipse-temurin:21-jre
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
+ARG APP_PATH=.
+RUN set -eu; \
+    case "$APP_PATH" in .|services/catalog-service) packages="curl tesseract-ocr tesseract-ocr-eng";; *) packages="curl";; esac; \
+    apt-get update && apt-get install -y --no-install-recommends $packages \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /app.jar ./app.jar
