@@ -22,6 +22,18 @@ assert b"Perfume Shelf" in call("/")[1]
 items = call("/api/perfumes?note=bergamot&brand=example%20atelier")[1]
 assert len(items) == 1 and items[0]["id"] == "citrus-switch"
 assert call("/api/perfumes/barcode?code=2000000000015")[1]["id"] == "citrus-switch"
+label = call("/api/perfumes/label", "POST", {"text": "EXAMPLE atelier\nCitrus-Switch 50ml"})[1]
+assert [row["id"] for row in label] == ["citrus-switch"] and label[0]["brandMatched"]
+assert call("/api/perfumes/label", "POST", {"text": "Citrus Switch"})[1][0]["brandMatched"] is False
+assert call("/api/perfumes/label", "POST", {"text": "Example Atelier"})[1] == []
+assert call("/api/perfumes/label", "POST", {"text": "Citrus Switcheroo"})[1] == []
+assert call("/api/perfumes/label", "POST", {"text": "Citrus Switch Rain Garden Fictional Studio"})[1][0]["id"] == "rain-garden"
+for invalid in ["", "x" * 513]:
+    try:
+        call("/api/perfumes/label", "POST", {"text": invalid})
+        raise AssertionError("Invalid label accepted")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400
 assert call("/api/collection")[1] == []
 assert call("/api/collection/citrus-switch", "PUT")[0] == 204
 assert call("/api/collection")[1][0]["id"] == "citrus-switch"

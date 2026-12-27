@@ -82,6 +82,15 @@ in `scripts/BarcodeImageFixture.java` for testing.
 Run `python3 scripts/barcode-photo-smoke.py http://localhost:8088 target/perfume-shelf-0.1.0-SNAPSHOT.jar`
 with the local test stack running and Java 21 available.
 
+## Add by label text
+
+When no barcode is available, enter the text visible on the fictional
+fragrance label. The candidate lookup matches complete name phrases and
+ranks confirmed brand matches first. Brand-only text or a partial name does
+not create a candidate. The user must explicitly save a suggested fragrance.
+Use `POST /api/perfumes/label` with JSON `{"text":"Example Atelier Citrus Switch"}`
+through the local gateway.
+
 ## Local Telegram checkout fixture
 
 This demo accepts a small subset of Telegram-shaped updates from a local

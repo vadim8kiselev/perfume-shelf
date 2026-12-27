@@ -14,7 +14,7 @@ class Element {
 }
 const nodes = new Map([
   '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
-  '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
+  '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
@@ -51,6 +51,10 @@ const fetch = async (url, init = {}) => {
   if (url === '/api/session') return response({ loginRequired: oidc, signedIn, csrfHeader: oidc ? 'X-CSRF-TOKEN' : null,
     csrfParameter: oidc ? '_csrf' : null, csrfToken: oidc ? 'mock-csrf' : null });
   if (signedIn && init.method) assert.equal(init.headers['X-CSRF-TOKEN'], 'mock-csrf');
+  if (url === '/api/perfumes/label') {
+    const text = JSON.parse(init.body).text;
+    return response(text.includes('Citrus Switch') ? [{...citrus, brandMatched: true}] : []);
+  }
   if (url === '/api/perfumes/barcode/image') return response({...citrus, barcode: '02000000000015'});
   if (url.startsWith('/api/perfumes/barcode?')) {
     if (url.endsWith('2000000000015')) return response({...citrus, barcode: '02000000000015'});
@@ -103,6 +107,7 @@ const fetch = async (url, init = {}) => {
     assert.equal(save.disabled, true);
     assert.equal(getQuote.disabled, true);
     assert.equal(nodes.get('#barcode-photo-submit').disabled, true);
+    assert.equal(nodes.get('#label-submit').disabled, true);
     assert.equal(nodes.get('#login-link').hidden, false);
     assert.equal(nodes.get('#logout-form').hidden, true);
     save.listeners.click();
@@ -119,6 +124,15 @@ const fetch = async (url, init = {}) => {
     assert.equal(nodes.get('#logout-csrf').value, 'mock-csrf');
     assert.equal(nodes.get('#logout-csrf').name, '_csrf');
   }
+  nodes.get('#label-text').value = 'Example Atelier Citrus Switch';
+  nodes.get('#label-search').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.match(nodes.get('#label-candidates').children[0].textContent, /Citrus Switch.*brand matched/);
+  assert.equal(pending.filter(([,method]) => method === 'PUT').length, 0);
+  nodes.get('#label-text').value = 'Example Atelier';
+  nodes.get('#label-search').listeners.submit({preventDefault() {}});
+  await tick();
+  assert.equal(nodes.get('#label-candidates').children.length, 0);
   nodes.get('#barcode').value = '2000000000015';
   nodes.get('#barcode-search').listeners.submit({preventDefault() {}});
   await tick();

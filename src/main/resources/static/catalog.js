@@ -41,6 +41,46 @@ const barcodePhotoForm = document.querySelector('#barcode-photo-form');
 const barcodePhoto = document.querySelector('#barcode-photo');
 const barcodePhotoSubmit = document.querySelector('#barcode-photo-submit');
 let barcodePhotoBusy = false;
+const labelForm = document.querySelector('#label-search');
+const labelText = document.querySelector('#label-text');
+const labelSubmit = document.querySelector('#label-submit');
+const labelStatus = document.querySelector('#label-status');
+const labelCandidates = document.querySelector('#label-candidates');
+let labelBusy = false;
+
+function showLabelCandidates(items) {
+  labelCandidates.replaceChildren();
+  for (const item of items) {
+    const row = document.createElement('li');
+    row.textContent = item.name + ' · ' + item.brand + (item.brandMatched ? ' · brand matched' : ' · verify brand');
+    row.append(collectionButton('Save to collection', 'PUT', item));
+    labelCandidates.append(row);
+  }
+  labelStatus.textContent = items.length ? 'Check the candidates before saving.' : 'No fragrance name matched.';
+}
+
+async function findLabel() {
+  if (!personalAllowed || labelBusy) return;
+  labelBusy = true;
+  synchronizeButtons();
+  labelCandidates.replaceChildren();
+  labelStatus.textContent = 'Looking up label…';
+  try {
+    const response = await apiWrite('/api/perfumes/label', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: labelText.value})
+    });
+    if (!response.ok) throw Error('Label lookup failed');
+    showLabelCandidates(await response.json());
+  } catch (error) {
+    labelStatus.textContent = 'Could not match label text.';
+  } finally {
+    labelBusy = false;
+    synchronizeButtons();
+  }
+}
+labelForm.addEventListener('submit', event => { event.preventDefault(); findLabel(); });
+
 
 async function scanBarcodePhoto(file) {
   if (!personalAllowed || !file || barcodePhotoBusy) return;
@@ -166,6 +206,7 @@ function synchronizeButtons() {
   }
   placeOrder.disabled = !personalAllowed || changingCollection || checkoutBusy || !activeQuote;
   barcodePhotoSubmit.disabled = !personalAllowed || barcodePhotoBusy;
+  labelSubmit.disabled = !personalAllowed || labelBusy;
 }
 
 function money(amountCents, currency) {

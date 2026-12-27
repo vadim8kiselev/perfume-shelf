@@ -6,7 +6,8 @@
 <style>
 body { font: 1rem system-ui; max-width: 44rem; margin: 3rem auto; padding: 0 1rem; color: #261d2c; background: #f9f5fa; }
 article { padding: .5rem 1rem; margin: 1rem 0; border: 1px solid #d5c8d9; border-radius: .6rem; background: white; }
-input, button { font: inherit; padding: .4rem; }
+input, textarea, button { font: inherit; padding: .4rem; }
+textarea { width: min(100%, 28rem); box-sizing: border-box; display: block; }
 button { margin: .2rem; }
 button:disabled { opacity: .55; }
 #preference-map { display: block; width: 100%; max-width: 30rem; margin: auto; background: white; border: 1px solid #d5c8d9; border-radius: .6rem; }
@@ -50,6 +51,13 @@ button:disabled { opacity: .55; }
   </form>
   <p id="barcode-status" role="status"></p>
   <div id="barcode-candidate"></div>
+  <form id="label-search">
+    <label for="label-text">Find by label text (when there is no barcode)</label>
+    <textarea id="label-text" maxlength="512" required placeholder="Example Atelier&#10;Citrus Switch"></textarea>
+    <button id="label-submit" disabled>Find by label</button>
+  </form>
+  <p id="label-status" role="status"></p>
+  <ul id="label-candidates"></ul>
   <p id="collection-status" role="status"></p>
   <ul id="collection"></ul>
 </section>
