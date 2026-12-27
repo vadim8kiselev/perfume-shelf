@@ -36,6 +36,9 @@ async function refreshFacets(params, signal) {
 }
 const collection = document.querySelector('#collection');
 const collectionStatus = document.querySelector('#collection-status');
+const collectionFilter = document.querySelector('#collection-filter');
+const collectionSort = document.querySelector('#collection-sort');
+let savedFragrances = null;
 let currentSearch;
 let changingCollection = true;
 let checkoutBusy = false;
@@ -275,6 +278,8 @@ function synchronizeButtons() {
   labelSubmit.disabled = !personalAllowed || labelBusy;
   labelPhotoSubmit.disabled = !personalAllowed || labelBusy;
   recommendationMode.disabled = !personalAllowed;
+  collectionFilter.disabled = !personalAllowed || savedFragrances === null || changingCollection;
+  collectionSort.disabled = collectionFilter.disabled;
 }
 
 function money(amountCents, currency) {
@@ -529,7 +534,19 @@ function setCollectionBusy(busy) {
 async function refreshCollection() {
   const response = await fetch('/api/collection');
   if (!response.ok) throw Error('Collection request failed');
-  const items = await response.json();
+  savedFragrances = await response.json();
+  renderCollection();
+}
+
+function renderCollection() {
+  if (!personalAllowed || savedFragrances === null) return;
+  const query = (collectionFilter.value || '').trim().toLocaleLowerCase('en');
+  const items = savedFragrances.filter(item => [item.name, item.brand]
+    .some(value => value.toLocaleLowerCase('en').includes(query)));
+  const compare = (left, right) => left.localeCompare(right, 'en', {sensitivity: 'base'});
+  items.sort((left, right) =>
+    (collectionSort.value === 'brand' ? compare(left.brand, right.brand) : 0)
+    || compare(left.name, right.name) || compare(left.id, right.id));
   collection.replaceChildren();
   for (const item of items) {
     const row = document.createElement('li');
@@ -538,7 +555,9 @@ async function refreshCollection() {
     row.append(name, collectionButton('Remove', 'DELETE', item));
     collection.append(row);
   }
-  collectionStatus.textContent = items.length ? items.length + ' saved' : 'No saved fragrances yet.';
+  collectionStatus.textContent = !savedFragrances.length ? 'No saved fragrances yet.'
+    : query ? items.length + ' of ' + savedFragrances.length + ' saved'
+    : savedFragrances.length + ' saved';
 }
 
 async function changeCollection(method, id) {
@@ -590,6 +609,8 @@ form.addEventListener('submit', event => { event.preventDefault(); browse(note.v
 form.addEventListener('reset', () => browse(''));
 preferenceReference.addEventListener('change', renderPreferenceGraph);
 recommendationMode.addEventListener('change', refreshRecommendations);
+collectionFilter.addEventListener('input', renderCollection);
+collectionSort.addEventListener('change', renderCollection);
 placeOrder.addEventListener('click', submitOrder);
 refreshOrdersButton.addEventListener('click', refreshOrders);
 browse('');

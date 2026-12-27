@@ -36,6 +36,8 @@ run `python3 scripts/expanded-catalog-smoke.py http://localhost:8088 http://loca
 ## Demo collection
 
 Click **Save** on a catalog item and **Remove** in **My collection**.
+Search your saved fragrances by name or brand and sort them by name or brand;
+these controls filter the already-loaded private collection without new requests.
 The same actions are available over the API:
 
     curl -c shelf.cookies -b shelf.cookies -X PUT http://localhost:8080/api/collection/citrus-switch

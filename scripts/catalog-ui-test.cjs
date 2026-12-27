@@ -13,13 +13,14 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status',
+  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status', '#collection-filter', '#collection-sort',
   '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendation-mode', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
   description: 'Bright citrus', notes: ['bergamot', 'cedar'] };
 const rain = { id: 'rain-garden', name: 'Rain Garden', brand: 'Fictional Studio',
   description: 'Fresh citrus', notes: ['bergamot', 'green tea'] };
+const cedar = { id: 'cedar-trail', name: 'Cedar Trail', brand: 'Fictional Studio' };
 const quote = { id: 'q-1', seller: 'Demo', amountCents: 4800, currency: 'USD' };
 const order = { id: 'o-1', quoteId: quote.id, amountCents: 4800, currency: 'USD' };
 const pending = [];
@@ -65,7 +66,7 @@ const fetch = async (url, init = {}) => {
   if (url.startsWith('/api/perfumes/facets?')) return response({notes:[{value:'bergamot',count:2}],
     brands:[{value:'Example Atelier',count:1}]}, !failFacets);
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
-  if (url === '/api/collection') return response(saved ? [citrus] : []);
+  if (url === '/api/collection') return response(saved ? (secondSaved ? [rain, citrus, cedar] : [citrus]) : []);
   if (url === '/api/recommendations' || url === '/api/recommendations?mode=different') return response(saved
     ? [{ ...rain, score: 1 / 3, sharedNotes: ['bergamot'], newNotes: ['green tea'] }] : []);
   if (url === '/api/preference-graph') return response(saved ? {
@@ -117,6 +118,8 @@ const fetch = async (url, init = {}) => {
     assert.equal(nodes.get('#label-submit').disabled, true);
     assert.equal(nodes.get('#label-photo-submit').disabled, true);
     assert.equal(nodes.get('#recommendation-mode').disabled, true);
+    assert.equal(nodes.get('#collection-filter').disabled, true);
+    assert.equal(nodes.get('#collection-sort').disabled, true);
     assert.equal(nodes.get('#login-link').hidden, false);
     assert.equal(nodes.get('#logout-form').hidden, true);
     save.listeners.click();
@@ -186,6 +189,34 @@ const fetch = async (url, init = {}) => {
   save.listeners.click();
   await tick();
   assert.equal(nodes.get('#preference-reference').children.length, 2);
+  const filter = nodes.get('#collection-filter');
+  const sort = nodes.get('#collection-sort');
+  const savedList = nodes.get('#collection');
+  const apiCount = pending.length;
+  assert.equal(filter.disabled, false);
+  assert.equal(savedList.children.length, 3);
+  assert.match(savedList.children[0].children[0].textContent, /Cedar Trail/);
+  filter.value = '  FICTIONAL ';
+  filter.listeners.input();
+  assert.equal(savedList.children.length, 2);
+  assert.match(savedList.children[1].children[0].textContent, /Rain Garden/);
+  assert.equal(nodes.get('#collection-status').textContent, '2 of 3 saved');
+  filter.value = 'rain garden';
+  filter.listeners.input();
+  assert.equal(savedList.children.length, 1);
+  assert.match(savedList.children[0].children[0].textContent, /Rain Garden/);
+  filter.value = 'not found';
+  filter.listeners.input();
+  assert.equal(savedList.children.length, 0);
+  assert.equal(nodes.get('#collection-status').textContent, '0 of 3 saved');
+  filter.value = '';
+  filter.listeners.input();
+  sort.value = 'brand';
+  sort.listeners.change();
+  assert.equal(savedList.children.length, 3);
+  assert.match(savedList.children[0].children[0].textContent, /Citrus Switch/);
+  assert.equal(pending.length, apiCount);
+
   nodes.get('#preference-reference').value = rain.id;
   nodes.get('#preference-reference').listeners.change();
   assert.match(nodes.get('#preference-status').textContent, /Reference: Rain Garden/);

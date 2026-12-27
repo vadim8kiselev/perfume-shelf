@@ -66,6 +66,13 @@ button:disabled { opacity: .55; }
   </form>
   <p id="label-status" role="status"></p>
   <ul id="label-candidates"></ul>
+  <label for="collection-filter">Search saved fragrances</label>
+  <input id="collection-filter" type="search" maxlength="80" placeholder="Name or brand" disabled>
+  <label for="collection-sort">Sort by</label>
+  <select id="collection-sort" disabled>
+    <option value="name">Name</option>
+    <option value="brand">Brand</option>
+  </select>
   <p id="collection-status" role="status"></p>
   <ul id="collection"></ul>
 </section>
