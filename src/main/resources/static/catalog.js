@@ -40,6 +40,11 @@ const collectionStatus = document.querySelector('#collection-status');
 const collectionFilter = document.querySelector('#collection-filter');
 const collectionSort = document.querySelector('#collection-sort');
 let savedFragrances = null;
+const profileStatus = document.querySelector('#profile-status');
+const collectionProfile = document.querySelector('#collection-profile');
+const profileFamilies = document.querySelector('#profile-families');
+const profileNotes = document.querySelector('#profile-notes');
+const profileBrands = document.querySelector('#profile-brands');
 let currentSearch;
 let changingCollection = true;
 let checkoutBusy = false;
@@ -256,6 +261,7 @@ async function initializeSession() {
       await Promise.all([refreshOrders(), refreshCollection().then(() => Promise.all([refreshRecommendations(), refreshPreferenceGraph()]))]);
     } else {
       collectionStatus.textContent = 'Sign in to view your collection.';
+      profileStatus.textContent = 'Sign in to view your fragrance profile.';
       recommendationStatus.textContent = 'Sign in to view recommendations.';
       preferenceStatus.textContent = 'Sign in to view your preference map.';
       ordersStatus.textContent = 'Sign in to view your orders.';
@@ -537,6 +543,36 @@ async function refreshCollection() {
   if (!response.ok) throw Error('Collection request failed');
   savedFragrances = await response.json();
   renderCollection();
+  await refreshCollectionProfile();
+}
+
+function fillProfileList(list, entries) {
+  list.replaceChildren();
+  for (const entry of entries) {
+    const row = document.createElement('li');
+    row.textContent = entry.value + ' · ' + entry.count;
+    list.append(row);
+  }
+}
+
+async function refreshCollectionProfile() {
+  collectionProfile.hidden = true;
+  try {
+    const response = await fetch('/api/collection/profile', {cache: 'no-store'});
+    if (!response.ok) throw Error('Profile request failed');
+    const profile = await response.json();
+    if (!personalAllowed) return;
+    fillProfileList(profileFamilies, profile.families);
+    fillProfileList(profileNotes, profile.notes.slice(0, 5));
+    fillProfileList(profileBrands, profile.brands.slice(0, 5));
+    collectionProfile.hidden = !profile.fragrances;
+    profileStatus.textContent = profile.fragrances
+      ? 'Counts show distinct saved fragrances; a fragrance can belong to several families.'
+      : 'Save fragrances to discover your preferences.';
+  } catch (error) {
+    if (!personalAllowed) return;
+    profileStatus.textContent = 'Could not load the fragrance profile.';
+  }
 }
 
 function renderCollection() {

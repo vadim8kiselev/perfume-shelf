@@ -60,6 +60,13 @@ Do not use the demo with real customer data. Default mode uses anonymous
 sessions; optional OIDC was tested against a local issuer, not an external
 provider. Cleanup of abandoned demo rows is not implemented.
 
+The private `GET /api/collection/profile` endpoint reports counts of distinct
+saved fragrances by brand, note and note family. A fragrance with several
+notes in one family contributes only once to that family. The collection
+page shows the full family breakdown and the five most frequent notes and
+brands; an empty collection returns empty lists. Counts describe the saved
+collection, not a prediction about personality or future purchases.
+
 ## Recommendations
 
 After saving a fragrance, fetch `/api/recommendations` with the same cookie.

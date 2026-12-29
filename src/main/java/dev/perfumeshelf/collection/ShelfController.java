@@ -32,6 +32,13 @@ class ShelfController {
             .body(owner == null ? List.of() : shelf.find(owner));
     }
 
+    @GetMapping("/profile")
+    ResponseEntity<ShelfProfile> profile(HttpServletRequest request) {
+        UUID owner = DemoActor.existing(request);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(owner == null ? ShelfProfile.from(List.of()) : shelf.profile(owner));
+    }
+
     @PutMapping("/{perfumeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void add(@PathVariable String perfumeId, HttpServletRequest request) {

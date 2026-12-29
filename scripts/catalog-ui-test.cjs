@@ -13,7 +13,7 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#family', '#collection', '#collection-status', '#collection-filter', '#collection-sort',
+  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#family', '#collection', '#collection-status', '#collection-filter', '#collection-sort', '#profile-status', '#collection-profile', '#profile-families', '#profile-notes', '#profile-brands',
   '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendation-mode', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
@@ -33,6 +33,7 @@ let storedOrder = false;
 let failHistory = false;
 let failPrices = false;
 let failGraph = false;
+let failProfile = false;
 let failFacets = false;
 let secondSaved = false;
 const orderKeys = [];
@@ -66,6 +67,11 @@ const fetch = async (url, init = {}) => {
   if (url.startsWith('/api/perfumes/facets?')) return response({notes:[{value:'bergamot',count:2}],
     brands:[{value:'Example Atelier',count:1}]}, !failFacets);
   if (url.startsWith('/api/perfumes?')) return response([citrus, rain]);
+  if (url === '/api/collection/profile') return response(saved
+    ? {fragrances: 1, brands: [{value: 'Example Atelier', count: 1}],
+        notes: [{value: 'bergamot', count: 1}, {value: 'cedar', count: 1}],
+        families: [{value: 'citrus', count: 1}, {value: 'woody', count: 1}]}
+    : {fragrances: 0, brands: [], notes: [], families: []}, !failProfile);
   if (url === '/api/collection') return response(saved ? (secondSaved ? [rain, citrus, cedar] : [citrus]) : []);
   if (url === '/api/recommendations' || url === '/api/recommendations?mode=different') return response(saved
     ? [{ ...rain, score: 1 / 3, sharedNotes: ['bergamot'], newNotes: ['green tea'] }] : []);
@@ -173,6 +179,18 @@ const fetch = async (url, init = {}) => {
   await tick();
   assert.equal(pending.filter(([, method]) => method === 'PUT').length, 1);
   assert.match(nodes.get('#recommendations').children[0].textContent, /Shared: bergamot; new: green tea/);
+  assert.equal(nodes.get('#collection-profile').hidden, false);
+  assert.match(nodes.get('#profile-families').children[0].textContent, /citrus · 1/);
+  failProfile = true;
+  save.listeners.click();
+  await tick();
+  assert.equal(nodes.get('#collection-profile').hidden, true);
+  assert.match(nodes.get('#profile-status').textContent, /Could not load/);
+  assert.equal(nodes.get('#collection').children.length, 1);
+  failProfile = false;
+  save.listeners.click();
+  await tick();
+  assert.equal(nodes.get('#collection-profile').hidden, false);
   nodes.get('#recommendation-mode').value = 'different';
   nodes.get('#recommendation-mode').listeners.change();
   await tick();
@@ -264,6 +282,7 @@ const fetch = async (url, init = {}) => {
   nodes.get('#collection').children[0].children[1].listeners.click();
   await tick();
   assert.equal(nodes.get('#recommendations').children.length, 0);
+  assert.equal(nodes.get('#collection-profile').hidden, true);
   assert.equal(nodes.get('#preference-content').hidden, true);
   assert.equal(nodes.get('#preference-map').children.length, 0);
   nodes.get('#note').value = 'bergamot';

@@ -43,6 +43,19 @@ for item in items:
 assert call("/api/collection/amber-dusk", "PUT") == 204
 assert call("/api/collection")[0]["id"] == "amber-dusk"
 assert client(gateway)("/api/collection") == []
+assert call("/api/collection/profile") == {
+    "fragrances":1, "brands":[{"value":"Example Atelier","count":1}],
+    "notes":[{"value":"amber","count":1},{"value":"tonka bean","count":1},{"value":"vanilla","count":1}],
+    "families":[{"value":"amber","count":1}]}
+assert client(gateway)("/api/collection/profile") == {
+    "fragrances":0,"brands":[],"notes":[],"families":[]}
+assert call("/api/collection/quiet-library", "PUT") == 204
+profile = call("/api/collection/profile")
+assert profile["fragrances"] == 2
+assert profile["families"] == [{"value":"amber","count":2},{"value":"woody","count":1}]
+assert profile["notes"][0] == {"value":"vanilla","count":2}
+assert call("/api/collection/quiet-library", "DELETE") == 204
+assert call("/api/collection/profile")["fragrances"] == 1
 assert call("/api/recommendations?mode=different")
 assert call("/api/preference-graph")["nodes"]
 assert call("/api/quotes", "POST", {"perfumeId":"amber-dusk"})["id"]

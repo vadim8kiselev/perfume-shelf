@@ -22,6 +22,16 @@ class Shelf {
             """).param("owner", owner).query(Entry.class).list();
     }
 
+    ShelfProfile profile(UUID owner) {
+        var rows = jdbc.sql("""
+            select p.id as perfume_id, p.brand, n.note
+            from shelf_entry s join perfume p on p.id = s.perfume_id
+            left join perfume_note n on n.perfume_id = p.id
+            where s.owner_id = :owner
+            """).param("owner", owner).query(ShelfProfile.Row.class).list();
+        return ShelfProfile.from(rows);
+    }
+
     boolean add(UUID owner, String perfumeId) {
         return jdbc.sql("""
             with selected as (select id from perfume where id = :id),

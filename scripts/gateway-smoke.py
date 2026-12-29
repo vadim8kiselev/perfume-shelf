@@ -44,6 +44,10 @@ for invalid in ["", "x" * 513]:
 assert call("/api/collection")[1] == []
 assert call("/api/collection/citrus-switch", "PUT")[0] == 204
 assert call("/api/collection")[1][0]["id"] == "citrus-switch"
+assert call("/api/collection/profile")[1] == {
+    "fragrances":1, "brands":[{"value":"Example Atelier","count":1}],
+    "notes":[{"value":"bergamot","count":1},{"value":"cedar","count":1}],
+    "families":[{"value":"citrus","count":1},{"value":"woody","count":1}]}
 assert call("/api/preference-graph")[1]["nodes"][0]["id"] == "citrus-switch"
 quote = call("/api/quotes", "POST", {"perfumeId": "citrus-switch"})[1]
 headers = {"Idempotency-Key": "gateway-smoke"}

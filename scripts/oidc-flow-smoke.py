@@ -214,6 +214,7 @@ with tempfile.TemporaryDirectory() as directory, (Path(directory) / "app.log").o
         anonymous = browser()
         assert session(anonymous)["loginRequired"] and not session(anonymous)["signedIn"]
         assert call(anonymous, "/api/collection")[0] == 401
+        assert call(anonymous, "/api/collection/profile")[0] == 401
         for failure in ("bad-state", "bad-nonce", "bad-signature"):
             rejected = sign_in("alice", failure)
             assert call(rejected, "/api/collection")[0] == 401
@@ -225,9 +226,12 @@ with tempfile.TemporaryDirectory() as directory, (Path(directory) / "app.log").o
         assert call(alice, "/api/collection/citrus-switch", "PUT")[0] == 403
         assert call(alice, "/api/collection/citrus-switch", "PUT", headers=csrf(alice))[0] == 204
         assert call(alice, "/api/collection")[1][0]["id"] == "citrus-switch"
+        assert call(alice, "/api/collection/profile")[1]["families"] == [
+            {"value":"citrus","count":1},{"value":"woody","count":1}]
         quote = json_post(alice, "/api/quotes", {"perfumeId": "citrus-switch"})[1]
         bob = sign_in("bob")
         assert call(bob, "/api/collection")[1] == []
+        assert call(bob, "/api/collection/profile")[1]["fragrances"] == 0
         assert json_post(bob, "/api/demo-orders", {"quoteId": quote["id"]}, {"Idempotency-Key": "not-bob"})[0] == 404
 
         first = json_post(alice, "/api/demo-orders", {"quoteId": quote["id"]}, {"Idempotency-Key": "oidc-smoke"})
@@ -236,11 +240,13 @@ with tempfile.TemporaryDirectory() as directory, (Path(directory) / "app.log").o
         assert not call(bob, "/api/demo-orders")[1]
         sign_out(alice)
         assert call(alice, "/api/collection")[0] == 401
+        assert call(alice, "/api/collection/profile")[0] == 401
         # Replaying a consumed callback in a logged-out session must not restore identity.
         call(alice, callback.path + "?" + callback.query)
         assert not session(alice)["signedIn"]
         again = sign_in("alice")
         assert call(again, "/api/collection")[1][0]["id"] == "citrus-switch"
+        assert call(again, "/api/collection/profile")[1]["fragrances"] == 1
         assert call(again, "/api/demo-orders")[1][0]["id"] == first[1]["id"]
         print("OIDC HTTP discovery, signed JWT, state/nonce/signature rejection, CSRF, isolation, order replay and re-login passed" + (" through Gateway" if gateway_jar else " directly"))
     finally:
