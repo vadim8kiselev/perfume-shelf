@@ -26,6 +26,18 @@ button:disabled { opacity: .55; }
   <input id="note" name="note" list="note-options" maxlength="80" placeholder="e.g. bergamot">
   <label for="brand">Brand</label>
   <input id="brand" name="brand" list="brand-options" maxlength="80" placeholder="e.g. Example Atelier">
+  <label for="family">Note family</label>
+  <select id="family">
+    <option value="">All families</option>
+    <option value="amber">Amber &amp; warm</option>
+    <option value="citrus">Citrus</option>
+    <option value="floral">Floral</option>
+    <option value="fresh">Fresh</option>
+    <option value="fruity">Fruity</option>
+    <option value="green">Green</option>
+    <option value="spicy">Spicy</option>
+    <option value="woody">Woody</option>
+  </select>
   <datalist id="note-options"></datalist>
   <datalist id="brand-options"></datalist>
   <button>Search</button><button type="reset">Clear</button>

@@ -13,7 +13,7 @@ class Element {
   setAttribute() {}
 }
 const nodes = new Map([
-  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#collection', '#collection-status', '#collection-filter', '#collection-sort',
+  '#note-options', '#brand-options', '#facet-status', '#catalog-search', '#session-status', '#login-link', '#logout-form', '#logout-csrf', '#results', '#status', '#note', '#brand', '#family', '#collection', '#collection-status', '#collection-filter', '#collection-sort',
   '#label-photo-form', '#label-photo', '#label-photo-submit', '#label-search', '#label-text', '#label-submit', '#label-status', '#label-candidates', '#barcode-search', '#barcode', '#barcode-status', '#barcode-candidate', '#barcode-photo-form', '#barcode-photo', '#barcode-photo-submit', '#recommendation-mode', '#recommendations', '#recommendation-status', '#preference-status', '#preference-content', '#preference-reference', '#preference-map', '#preference-links', '#quote-status', '#place-order', '#orders', '#orders-status', '#refresh-orders', '#prices', '#prices-status'
 ].map(id => [id, new Element()]));
 const citrus = { id: 'citrus-switch', name: 'Citrus Switch', brand: 'Example Atelier',
@@ -268,9 +268,10 @@ const fetch = async (url, init = {}) => {
   assert.equal(nodes.get('#preference-map').children.length, 0);
   nodes.get('#note').value = 'bergamot';
   nodes.get('#brand').value = 'Example Atelier';
+  nodes.get('#family').value = 'citrus';
   nodes.get('#catalog-search').listeners.submit({ preventDefault() {} });
   await tick();
-  assert.ok(pending.some(([url]) => url.includes('note=bergamot&brand=Example+Atelier')));
+  assert.ok(pending.some(([url]) => url.includes('note=bergamot&brand=Example+Atelier&family=citrus')));
   failFacets = true;
   nodes.get('#catalog-search').listeners.reset();
   await tick();

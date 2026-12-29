@@ -3,6 +3,7 @@ import http.cookiejar
 import json
 import sys
 import urllib.request
+import urllib.error
 
 gateway, core = [v.rstrip("/") for v in sys.argv[1:3]]
 
@@ -20,6 +21,19 @@ items = call("/api/perfumes")
 assert len(items) == 15
 assert sorted(items, key=lambda i: i["id"]) == sorted(direct("/api/perfumes"), key=lambda i: i["id"])
 assert len(call("/api/perfumes/facets")["brands"]) == 4
+assert {row["id"] for row in call("/api/perfumes?family=citrus")} == {
+    "citrus-switch", "rain-garden", "salt-horizon", "tea-veranda", "mint-window"}
+combined = call("/api/perfumes?family=woody&note=vanilla&brand=Example%20Atelier")
+assert [r["id"] for r in combined] == ["quiet-library"] and "vanilla" in combined[0]["notes"]
+facets = call("/api/perfumes/facets?family=woody&brand=Example%20Atelier")
+assert {v["value"] for v in facets["notes"]} == {"bergamot", "cedar", "vanilla", "cardamom", "black pepper"}
+assert call("/api/perfumes?family=woody") == direct("/api/perfumes?family=woody")
+for path in ("/api/perfumes?family=unknown", "/api/perfumes/facets?family=unknown"):
+    try:
+        call(path)
+        raise AssertionError("Unknown family accepted")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400
 assert {r["id"] for r in call("/api/perfumes?note=vetiver")} == {"cedar-trail", "smoke-and-resin"}
 assert call("/api/perfumes/barcode?code=02000000000046")["id"] == "amber-dusk"
 assert call("/api/perfumes/label", "POST", {"text": "Paper & Petal Rose Ink"})[0]["id"] == "rose-ink"

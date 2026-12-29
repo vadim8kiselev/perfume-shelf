@@ -26,6 +26,22 @@ class CatalogControllerTest {
             .andExpect(jsonPath("$[0].notes[1]").value("vanilla"));
     }
 
+    @Test void familyFilterPreservesAllNotesAndCombinesFilters() throws Exception {
+        when(catalog.search("cedar", "Example")).thenReturn(List.of(
+            new Catalog.Perfume("a", "A", "Example", "", List.of("cedar", "vanilla")),
+            new Catalog.Perfume("b", "B", "Example", "", List.of("cedar", "lemon"))
+        ));
+        mvc.perform(get("/api/perfumes").param("note", "cedar").param("brand", "Example")
+                .param("family", " Citrus "))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value("b")).andExpect(jsonPath("$[0].notes.length()").value(2));
+    }
+
+    @Test void rejectsUnknownFamilyBeforeQuerying() throws Exception {
+        mvc.perform(get("/api/perfumes").param("family", "unknown")).andExpect(status().isBadRequest());
+        verifyNoInteractions(catalog);
+    }
+
     @Test void limitsNoteLengthBeforeQuerying() throws Exception {
         mvc.perform(get("/api/perfumes").param("note", "x".repeat(81)))
             .andExpect(status().isBadRequest());

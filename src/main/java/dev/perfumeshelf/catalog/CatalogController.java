@@ -17,13 +17,18 @@ class CatalogController {
 
     @GetMapping("/api/perfumes")
     List<Catalog.Perfume> browse(@RequestParam(name = "note", defaultValue = "") String note,
-                                 @RequestParam(name = "brand", defaultValue = "") String brand) {
+                                 @RequestParam(name = "brand", defaultValue = "") String brand,
+                                 @RequestParam(name = "family", defaultValue = "") String family) {
         if (note.length() > 80) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Note must be at most 80 characters");
         }
         if (brand.length() > 80) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand must be at most 80 characters");
         }
-        return catalog.search(note, brand);
+        var familyNotes = NoteFamily.notesFor(family);
+        // Preserve the same bounded catalog query/cache/index contract and all notes on each result.
+        var matches = catalog.search(note, brand);
+        return familyNotes.isEmpty() ? matches : matches.stream()
+            .filter(item -> item.notes().stream().anyMatch(familyNotes::contains)).toList();
     }
 }

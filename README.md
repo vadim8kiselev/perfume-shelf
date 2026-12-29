@@ -33,6 +33,16 @@ fixture. All names, sellers, prices and codes are demonstrative, not a real
 product catalog. To test both databases through the running demo gateway,
 run `python3 scripts/expanded-catalog-smoke.py http://localhost:8088 http://localhost:8080`.
 
+## Browse note families
+
+Choose a note family to explore fragrances that have at least one note in
+that family, together with optional exact note and brand filters. The eight
+families are an explicit fictional-demo taxonomy, not authoritative industry
+classifications. Each matching fragrance retains all of its notes. Family
+filtering is applied to the results of the existing search, including the
+optional cache and index; the note and brand suggestions reflect the family.
+For example: `/api/perfumes?family=woody&note=vanilla`.
+
 ## Demo collection
 
 Click **Save** on a catalog item and **Remove** in **My collection**.
@@ -46,8 +56,9 @@ The same actions are available over the API:
 
 Collection entries are isolated per anonymous session. This is a local demo,
 not an account: a new session starts empty, including after an app restart.
-Do not use the demo with real customer data. OAuth-based identity and cleanup
-of abandoned demo rows are not implemented.
+Do not use the demo with real customer data. Default mode uses anonymous
+sessions; optional OIDC was tested against a local issuer, not an external
+provider. Cleanup of abandoned demo rows is not implemented.
 
 ## Recommendations
 
@@ -458,10 +469,10 @@ probes. OIDC and Eureka remain optional profiles for separate local tests.
     docker compose -f compose.demo.yaml -f compose.demo-infra.yaml config --quiet
     docker compose -f compose.demo.yaml -f compose.demo-infra.yaml down
 
-The Compose configuration has been validated with the Compose CLI. Image
-build and the full container-runtime launch remain to be checked in a
-Docker-enabled environment; the JVM services have separate real-process
-smoke tests.
+The Compose configuration has been validated with the Compose CLI. The first
+manual run verified the base image build and Gateway HTTP flow (before OCR);
+the corrected infrastructure overlay and full Chromium scenario still need
+a passing run. The JVM services have separate real-process smoke tests.
 
 ## Kubernetes
 

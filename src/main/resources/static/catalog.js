@@ -3,6 +3,7 @@ const results = document.querySelector('#results');
 const status = document.querySelector('#status');
 const note = document.querySelector('#note');
 const brand = document.querySelector('#brand');
+const family = document.querySelector('#family');
 const noteOptions = document.querySelector('#note-options');
 const brandOptions = document.querySelector('#brand-options');
 const facetStatus = document.querySelector('#facet-status');
@@ -26,7 +27,7 @@ async function refreshFacets(params, signal) {
     if (signal.aborted) return;
     showFacetOptions(noteOptions, data.notes);
     showFacetOptions(brandOptions, data.brands);
-    facetStatus.textContent = 'Filter suggestions reflect the selected opposite filter.';
+    facetStatus.textContent = 'Filter suggestions reflect the selected family and opposite filter.';
   } catch (error) {
     if (signal.aborted) return;
     noteOptions.replaceChildren();
@@ -576,7 +577,7 @@ async function changeCollection(method, id) {
   }
 }
 
-async function browse(query, brandQuery = '') {
+async function browse(query, brandQuery = '', familyQuery = '') {
   currentSearch?.abort();
   const search = new AbortController();
   currentSearch = search;
@@ -584,6 +585,7 @@ async function browse(query, brandQuery = '') {
   status.textContent = 'Loading…';
   try {
     const params = new URLSearchParams({ note: query, brand: brandQuery });
+    if (familyQuery) params.set('family', familyQuery);
     void refreshFacets(params, search.signal);
     const response = await fetch('/api/perfumes?' + params, { signal: search.signal });
     if (!response.ok) throw Error('Catalog request failed');
@@ -605,7 +607,7 @@ async function browse(query, brandQuery = '') {
     if (!search.signal.aborted) status.textContent = 'Could not load the catalog. Please try again.';
   }
 }
-form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value); });
+form.addEventListener('submit', event => { event.preventDefault(); browse(note.value, brand.value, family.value); });
 form.addEventListener('reset', () => browse(''));
 preferenceReference.addEventListener('change', renderPreferenceGraph);
 recommendationMode.addEventListener('change', refreshRecommendations);
