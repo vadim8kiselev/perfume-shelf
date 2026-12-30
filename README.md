@@ -389,9 +389,50 @@ PostgreSQL database (for example, `perfume_catalog`), not the app database.
 The service listens on port 8081 by default, exposes the existing
 `/api/perfumes` contract and supports the same optional search/cache profiles.
 The original app retains its catalog endpoint and local reference rows for
-orders and collections while the read API is extracted. Both use shared
-fictional fixture SQL; live cross-service catalog synchronization is not
-implemented yet. This is a standalone packaging step toward the gateway.
+orders and collections while the read API is extracted. Both initially use shared fictional fixture SQL. For a disposable local demo,
+the offline snapshot utility can synchronize the catalog-only database from
+the core's current fictional reference records. It uses a read-only,
+repeatable-read source snapshot and a transactional target projection. It
+copies only perfume, note and barcode rows, never accounts, collections,
+prices or orders. The printed `catalog-v1` SHA-256 identifies the exact
+sorted content; repeating the import is a no-op when the snapshot matches.
+
+### Synchronize the demo catalog
+
+Initialize both databases by launching the applications normally. For an
+example of drift, initialize the core with `expanded-catalog` and the catalog
+without it (15 versus 3 perfumes). Stop both applications and the gateway
+before synchronization; run with the JDBC driver already in your local
+Maven repository:
+
+    export DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume
+    export CATALOG_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/perfume_catalog
+    export DATABASE_USER=perfume DATABASE_PASSWORD=local-demo-only
+    DRIVER=$(find ~/.m2/repository/org/postgresql/postgresql -name 'postgresql-*.jar' | head -1)
+    java -cp "$DRIVER" scripts/SyncDemoCatalog.java --apply-demo
+    java -cp "$DRIVER" scripts/SyncDemoCatalog.java --apply-demo
+
+The first run reports `changed=true`; the second reports `changed=false`
+with the same digest. On a fresh 15-versus-3 initialized database pair,
+`python3 scripts/catalog-sync-smoke.py "$DRIVER"` checks the same workflow
+and rejection of unsafe invocation (run instead of the two manual calls).
+The destination must be a distinct loopback database
+named `perfume_catalog` (or with a test suffix), containing only the three
+catalog tables; core databases and non-fixture brands/barcodes are rejected.
+The utility replaces stale catalog-only reference rows within one transaction,
+verifies the result, and rolls back on failure. It is deliberately not an
+HTTP endpoint or a continuously running replication service.
+
+Restart the core with the same expanded profile and the catalog with its
+baseline profile. The baseline seed does not overwrite synchronized rows.
+With fresh disposable databases and without the optional Redis and
+Elasticsearch profiles, run the existing expanded-catalog smoke through
+the gateway:
+
+    python3 scripts/expanded-catalog-smoke.py http://localhost:8088 http://localhost:8080
+
+Optional search/cache indexes need a separate rebuild/invalidation lifecycle;
+this demo does not claim live replication or synchronize external catalogs.
 
 ## Gateway and load balancing
 
